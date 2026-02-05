@@ -1,0 +1,32 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Eliminar Usuario{% endblock %}
+
+{% block content %}
+<div
+    style="max-width: 500px; margin: 50px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); text-align: center;">
+    <h2 style="color: #d9534f;">¿Eliminar Usuarioo?</h2>
+    <p>Estás a punto de eliminar el siguiente usuario:</p>
+
+    <div
+        style="background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #eee; margin: 20px 0; text-align: left;">
+        <p><strong>Nombre:</strong> {{ usuario.nombre }}</p>
+        <p><strong>Apellido:</strong> {{ usuario.apellido }}</p>
+        <p><strong>Rut:</strong> {{ usuario.rut }}</p>
+        <p><strong>Correo:</strong> {{ usuario.correo }}</p>
+        <p><strong>Rol:</strong> {{ usuario.rol }}</p>
+    </div>
+
+    <p style="color: #666; font-size: 14px;">Esta acción no se puede deshacer.</p>
+
+    <form method="post" style="margin-top: 25px;">
+        {% csrf_token %}
+        <div style="display: flex; justify-content: center; gap: 15px;">
+            <a href="{% url 'garaje:admin_vehiculos' %}" class="boton-menu"
+                style="background-color: #6c757d; width: auto; min-width: 120px;">Cancelar</a>
+            <button type="submit" class="boton-menu"
+                style="background-color: #d9534f; width: auto; min-width: 120px;">Eliminar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

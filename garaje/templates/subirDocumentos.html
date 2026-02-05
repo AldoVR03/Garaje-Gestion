@@ -1,0 +1,109 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Subir Documentos{% endblock %}
+
+{% block content %}
+<style>
+    .back-arrow {
+        position: absolute;
+        top: 20px;
+        left: 280px;
+        font-size: 24px;
+        color: #00af96;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: bold;
+        transition: color 0.3s ease;
+    }
+
+    .back-arrow:hover {
+        color: #008f7a;
+    }
+
+    .doc-form p {
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+    }
+
+    .doc-form label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #333;
+    }
+
+    .doc-form input[type="file"] {
+        display: block;
+        width: 100%;
+        padding: 5px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .current-file {
+        font-size: 12px;
+        color: #666;
+        margin-top: 5px;
+    }
+</style>
+
+<a href="{% url 'garaje:admin_vehiculos' %}" class="back-arrow">
+    ←
+</a>
+
+<div style="max-width: 600px; margin: 40px auto 0;">
+    <h2>Documentos del Vehículo</h2>
+    <p><strong>Patente:</strong> {{ vehiculo.patente }} | <strong>Modelo:</strong> {{ vehiculo.modelo }}</p>
+
+    <form method="post" enctype="multipart/form-data"
+        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+        {% csrf_token %}
+
+        <div class="doc-form">
+            <p>
+                <label for="{{ form.documento_circulacion.id_for_label }}">Permiso de Circulación:</label>
+                {{ form.documento_circulacion }}
+                {% if form.instance.documento_circulacion %}
+                <a href="{{ form.instance.documento_circulacion.url }}" target="_blank" class="current-file">Ver archivo
+                    actual</a>
+                {% endif %}
+                <br>
+                <label for="{{ form.fecha_vencimiento_circulacion.id_for_label }}"
+                    style="margin-top: 10px;">Vence:</label>
+                {{ form.fecha_vencimiento_circulacion }}
+            </p>
+
+            <p>
+                <label for="{{ form.documento_revision.id_for_label }}">Revisión Técnica:</label>
+                {{ form.documento_revision }}
+                {% if form.instance.documento_revision %}
+                <a href="{{ form.instance.documento_revision.url }}" target="_blank" class="current-file">Ver archivo
+                    actual</a>
+                {% endif %}
+                <br>
+                <label for="{{ form.fecha_vencimiento_revision.id_for_label }}" style="margin-top: 10px;">Vence:</label>
+                {{ form.fecha_vencimiento_revision }}
+            </p>
+
+            <p>
+                <label for="{{ form.documento_seguro.id_for_label }}">Seguro Obligatorio:</label>
+                {{ form.documento_seguro }}
+                {% if form.instance.documento_seguro %}
+                <a href="{{ form.instance.documento_seguro.url }}" target="_blank" class="current-file">Ver archivo
+                    actual</a>
+                {% endif %}
+                <br>
+                <label for="{{ form.fecha_vencimiento_seguro.id_for_label }}" style="margin-top: 10px;">Vence:</label>
+                {{ form.fecha_vencimiento_seguro }}
+            </p>
+        </div>
+
+        <div style="margin-top: 25px;">
+            <button type="submit" class="boton-menu" style="width: 100%;">Guardar Documentos</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

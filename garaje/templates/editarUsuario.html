@@ -1,0 +1,175 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Editar Usuario{% endblock %}
+
+{% block content %}
+<style>
+    .back-arrow {
+        position: absolute;
+        top: 20px;
+        left: 280px;
+        font-size: 24px;
+        color: #00af96;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: bold;
+        transition: color 0.3s ease;
+    }
+
+    .back-arrow:hover {
+        color: #008f7a;
+    }
+
+    .edit-form p {
+        margin-bottom: 15px;
+    }
+
+    .edit-form label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .edit-form input,
+    .edit-form select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+
+    .vehicle-section {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        margin-top: 20px;
+    }
+
+    .vehicle-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .vehicle-item:last-child {
+        border-bottom: none;
+    }
+
+    .btn-remove {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 5px 15px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-remove:hover {
+        background-color: #c82333;
+    }
+
+    .btn-add {
+        background-color: #28a745;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 14px;
+        margin-top: 10px;
+        transition: background-color 0.3s ease;
+    }
+
+    .btn-add:hover {
+        background-color: #218838;
+    }
+
+    .assign-form {
+        display: flex;
+        gap: 10px;
+        align-items: end;
+    }
+
+    .assign-form select {
+        flex: 1;
+    }
+</style>
+
+<a href="{% url 'garaje:admin_usuario' %}" class="back-arrow">
+    ←
+</a>
+
+<div style="max-width: 800px; margin: 40px auto 0;">
+    <h2>Ver / Editar Usuario</h2>
+
+    <!-- User Information Form -->
+    <form method="post"
+        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+        {% csrf_token %}
+
+        <div class="edit-form">
+            {{ form.as_p }}
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button type="submit" class="boton-menu" style="width: 100%;">Guardar Cambios</button>
+        </div>
+    </form>
+
+    <!-- Vehicle Assignment Section -->
+    <div class="vehicle-section">
+        <h3>Vehículos Asignados</h3>
+
+        {% if vehiculos_asignados %}
+        <div style="margin-top: 15px;">
+            {% for asignacion in vehiculos_asignados %}
+            <div class="vehicle-item">
+                <div>
+                    <strong>{{ asignacion.vehiculo.patente }}</strong> - {{ asignacion.vehiculo.marca }}
+                    <span style="color: #666; font-size: 14px;">({{ asignacion.vehiculo.get_estado_display }})</span>
+                </div>
+                <form method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="vehiculo_id" value="{{ asignacion.vehiculo.id }}">
+                    <button type="submit" name="unassign_vehicle" class="btn-remove">Quitar</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: #666; margin-top: 15px;">No hay vehículos asignados a este usuario.</p>
+        {% endif %}
+
+        <!-- Assign New Vehicle -->
+        <div style="margin-top: 25px; padding-top: 20px; border-top: 2px solid #eee;">
+            <h4>Asignar Nuevo Vehículo</h4>
+            <form method="post" class="assign-form">
+                {% csrf_token %}
+                <div style="flex: 1;">
+                    <label for="vehiculo_select"
+                        style="display: block; margin-bottom: 5px; font-weight: bold;">Seleccionar Vehículo:</label>
+                    <select name="vehiculo_id" id="vehiculo_select"
+                        style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px;">
+                        <option value="">-- Seleccione un vehículo --</option>
+                        {% for vehiculo in vehiculos_disponibles %}
+                        {% if vehiculo.id not in vehiculos_asignados_ids %}
+                        <option value="{{ vehiculo.id }}">{{ vehiculo.patente }} - {{ vehiculo.marca }} ({{
+                            vehiculo.get_estado_display }})</option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" name="assign_vehicle" class="btn-add">Asignar</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

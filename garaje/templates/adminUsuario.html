@@ -1,0 +1,116 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Gestion de usuarios{% endblock %}
+
+{% block content %}
+<h2>Gestión de usaurios</h2>
+
+<!-- Trigger Button -->
+<button id="abrirModal" class="boton-menu" style="width: auto; float: right; margin-bottom: 20px;">Agregar
+    usuario</button>
+
+<!-- The Modal -->
+<div id="miModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <form action="" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="boton-menu">Agregar usuario</button>
+        </form>
+    </div>
+</div>
+
+<!-- Table -->
+<table style="width: 100%; border-collapse: collapse; margin-top: 20px; background-color: white;">
+    <thead>
+        <tr style="background-color: #f2f2f2;">
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">RUT</th>
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Nombre</th>
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Correo</th>
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Rol</th>
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Vehículos Asignados</th>
+            <th style="padding: 10px; border: 1px solid #ddd; text-align: left;">Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in usuarios_con_vehiculos %}
+        <tr>
+            <td style="padding: 8px; border: 1px solid #ddd;">{{ item.usuario.rut }}</td>
+            <td style="padding: 8px; border: 1px solid #ddd;">{{ item.usuario.nombre }}</td>
+            <td style="padding: 8px; border: 1px solid #ddd;">{{ item.usuario.correo }}</td>
+            <td style="padding: 8px; border: 1px solid #ddd;">{{ item.usuario.rol }}</td>
+            <td style="padding: 8px; border: 1px solid #ddd;">
+                {% if item.vehiculos %}
+                {% for asignacion in item.vehiculos %}
+                <span
+                    style="background-color: #e7f3ff; padding: 2px 6px; border-radius: 3px; margin-right: 4px; display: inline-block; margin-bottom: 2px;">{{
+                    asignacion.vehiculo.patente }}</span>
+                {% endfor %}
+                {% else %}
+                <span style="color: #999;">Sin vehículos</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'garaje:editar_usuario' item.usuario.id %}"
+                    style="background-color: #00af96; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Ver/Editar</a>
+                <a href="{% url 'garaje:eliminar_usuario' item.usuario.id %}"
+                    style="background-color: #00af96; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Eliminar</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" style="text-align: center; padding: 10px;">No hay usuarios registrados.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    // Get the modal
+    var modal = document.getElementById("miModal");
+
+    // Get the button that opens the modal
+    var btn = document.getElementById("abrirModal");
+
+    // Get the <span> element that closes the modal
+    var span = document.getElementsByClassName("close")[0];
+
+    // When the user clicks the button, open the modal 
+    btn.onclick = function () {
+        modal.style.display = "block";
+    }
+
+    // When the user clicks on <span> (x), close the modal
+    span.onclick = function () {
+        modal.style.display = "none";
+    }
+
+    // When the user clicks anywhere outside of the modal, close it
+    window.onclick = function (event) {
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    // RUT auto-formatting
+    document.addEventListener('DOMContentLoaded', function () {
+        const rutInput = document.getElementById('id_rut');
+        if (rutInput) {
+            rutInput.addEventListener('input', function (e) {
+                let value = e.target.value.replace(/\./g, '').replace(/-/g, '');
+
+                if (value.length > 1) {
+                    const verificador = value.slice(-1);
+                    let numero = value.slice(0, -1);
+
+                    // Add dots
+                    numero = numero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+                    e.target.value = numero + '-' + verificador;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
