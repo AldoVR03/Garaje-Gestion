@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestión Garaje - Funcionario{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <aside class="sidebar-l">
+            <div style="text-align: center; margin-bottom: 20px; color: white;">
+                <h2 style="margin: 0; color: white;">GARAJE</h2>
+                {% if usuario %}
+                <p style="margin: 5px 0 0; font-size: 0.9em;">Hola, {{ usuario.nombre }}</p>
+                {% endif %}
+            </div>
+
+            <a href="{% url 'garaje:homeFuncionario' %}" class="boton-menu">
+                <p class="boton-menu-cont">Mis Solicitudes</p>
+            </a>
+            <a href="{% url 'garaje:vehiculos_funcionario' %}" class="boton-menu">
+                <p class="boton-menu-cont">Vehículos</p>
+            </a>
+            <a href="{% url 'garaje:crear_solicitud' %}" class="boton-menu">
+                <p class="boton-menu-cont">Nueva Solicitud</p>
+            </a>
+
+            <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2);">
+                <a href="{% url 'garaje:inicio' %}" class="boton-menu" style="background-color: #E1251B; color: white;">
+                    <p class="boton-menu-cont">Cerrar Sesión</p>
+                </a>
+            </div>
+        </aside>
+
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer><span class="lblPreview">Footer</span></footer>
+    </div>
+</body>
+
+</html>

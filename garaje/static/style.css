@@ -1,3 +1,22 @@
+:root {
+    --color-yellow: #FFCD00;
+    /* 116 C */
+    --color-light-orange: #FFB259;
+    /* 150 C */
+    --color-orange: #FF6B00;
+    /* 1505 C */
+    --color-red: #E1251B;
+    /* 485 C */
+    --color-teal: #00AFAA;
+    /* 326 C */
+    --color-process-blue: #0082CA;
+    /* Process Blue C */
+    --color-dark-blue: #003DA6;
+    /* 293 C */
+    --color-white: #ffffff;
+    --color-black: #000000;
+}
+
 .container {
     display: grid;
     min-height: 100vh;
@@ -29,18 +48,18 @@ main {
 
 .sidebar-l {
     grid-area: sd-l;
-    background: #00af96;
+    background: var(--color-teal);
     padding: 20px;
 }
 
 footer {
     grid-area: ft;
-    background: #003da6;
+    background: var(--color-dark-blue);
     padding: 10px;
 }
 
 .boton-menu {
-    background-color: #FFB259;
+    background-color: var(--color-light-orange);
     white-space: nowrap;
     padding: 10px 20px;
     border-radius: 5px;
@@ -132,13 +151,13 @@ footer {
 
 .modal-content input[type="submit"] {
     margin-top: 10px;
-    background-color: #00af96;
+    background-color: var(--color-teal);
     /* Match sidebar color */
     color: white;
 }
 
 .modal-content input[type="submit"]:hover {
-    background-color: #008f7a;
+    background-color: var(--color-process-blue);
 }
 
 /* Vehicle Status Button Styles */
@@ -163,19 +182,19 @@ footer {
 }
 
 .btn-disponible {
-    background-color: #28a745 !important;
+    background-color: var(--color-teal) !important;
 }
 
 .btn-disponible:hover {
-    background-color: #218838 !important;
+    background-color: var(--color-process-blue) !important;
 }
 
 .btn-no-disponible {
-    background-color: #dc3545 !important;
+    background-color: var(--color-red) !important;
 }
 
 .btn-no-disponible:hover {
-    background-color: #c82333 !important;
+    background-color: var(--color-orange) !important;
 }
 
 /* Custom File Input Styling */
@@ -196,7 +215,7 @@ footer {
 .file-input-label {
     display: inline-block;
     padding: 8px 16px;
-    background-color: #007bff;
+    background-color: var(--color-process-blue);
     color: white;
     border-radius: 4px;
     cursor: pointer;
@@ -204,7 +223,7 @@ footer {
 }
 
 .file-input-label:hover {
-    background-color: #0056b3;
+    background-color: var(--color-dark-blue);
 }
 
 input[type="file"] {
@@ -216,13 +235,108 @@ input[type="file"] {
 }
 
 input[type="file"]:hover {
-    border-color: #00af96 !important;
+    border-color: var(--color-teal) !important;
 }
 
 input[type="date"],
 input[type="datetime-local"] {
-    padding: 8px !important;
-    border: 1px solid #ddd !important;
     border-radius: 4px !important;
     cursor: pointer !important;
+}
+
+/* Vehicle Card Grid System */
+.vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    padding-bottom: 20px;
+}
+
+.vehicle-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 15px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    border-left: 6px solid #ccc;
+    /* Default fallback */
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.vehicle-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.card-available {
+    border-left-color: var(--color-teal);
+}
+
+.card-unavailable {
+    border-left-color: var(--color-red);
+}
+
+.vehicle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.vehicle-title {
+    margin: 0;
+    color: #333;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.vehicle-year-badge {
+    background-color: #f1f3f5;
+    color: #555;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.vehicle-model {
+    margin: 0 0 15px 0;
+    font-size: 1.1rem;
+    color: var(--color-dark-blue);
+    font-weight: 500;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.vehicle-details {
+    margin-top: auto;
+    /* Pushes content down if needed, or keeps spacing */
+    font-size: 0.95rem;
+    color: #555;
+    flex-grow: 1;
+}
+
+.vehicle-details p {
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+}
+
+.vehicle-details strong {
+    color: #333;
+    margin-right: 6px;
+    min-width: 60px;
+}
+
+.vehicle-actions {
+    margin-top: 20px;
+}
+
+.w-100 {
+    width: 100%;
+    display: block;
+    text-align: center;
 }

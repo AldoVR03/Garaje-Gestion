@@ -17,6 +17,12 @@ urlpatterns = [
     path('combustibleAdmin/', views.admin_combustible, name='admin_combustible'),
     path('mantencionesAdmin/', views.admin_mantenciones, name='admin_mantenciones'),
     path('reporteCombustible/', views.reporte_combustible, name='reporte_combustible'),
-    
+    path('solicitudesAdmin/', views.admin_solicitudes, name='admin_solicitudes'),
+    path('solicitudesAdmin/gestionar/<int:id>/', views.gestionar_solicitud, name='gestionar_solicitud'),
+    path('reporteUso/', views.reporte_uso, name='reporte_uso'),
+    # Funcionario URLs
+    path('homeFuncionario/', views.homeFuncionario, name='homeFuncionario'),
+    path('vehiculosFuncionario/', views.vehiculos_funcionario, name='vehiculos_funcionario'),
+    path('crearSolicitud/', views.crear_solicitud, name='crear_solicitud'),
 ]
 

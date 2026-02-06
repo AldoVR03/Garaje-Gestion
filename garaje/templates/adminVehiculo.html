@@ -26,7 +26,7 @@
 <!-- Table -->
 <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
     <thead>
-        <tr style="background-color: #eee;">
+        <tr style="background-color: #003DA6; color: white;">
             <th style="padding: 10px; border: 1px solid #ddd;">Patente</th>
             <th style="padding: 10px; border: 1px solid #ddd;">Estado</th>
             <th style="padding: 10px; border: 1px solid #ddd;">Propietario</th>
@@ -50,11 +50,11 @@
             <td style="padding: 8px; border: 1px solid #ddd;">{{ vehiculo.propietario }}</td>
             <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
                 <a href="{% url 'garaje:subir_documentos' vehiculo.id %}"
-                    style="background-color: #f0ad4e; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Docs</a>
+                    style="background-color: #FFB259; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Docs</a>
                 <a href="{% url 'garaje:editar_vehiculo' vehiculo.id %}"
-                    style="background-color: #00af96; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Ver/Editar</a>
+                    style="background-color: #00AFAA; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Ver/Editar</a>
                 <a href="{% url 'garaje:eliminar_vehiculo' vehiculo.id %}"
-                    style="background-color: #d9534f; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px;">Eliminar</a>
+                    style="background-color: #E1251B; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px;">Eliminar</a>
             </td>
         </tr>
         {% empty %}

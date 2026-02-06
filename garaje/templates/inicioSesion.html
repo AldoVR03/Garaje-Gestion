@@ -174,7 +174,7 @@
                 {% csrf_token %}
                 <div class="form-group">
                     <label for="rut">RUN</label>
-                    <input type="text" id="rut" name="rut" placeholder="11.111.111-1" required>
+                    <input type="text" id="rut" name="rut" placeholder="11.111.111-1" required oninput="checkRut(this)">
                 </div>
                 <div class="form-group">
                     <label for="clave">Clave</label>
@@ -182,6 +182,18 @@
                 </div>
                 <button type="submit" class="btn-continue">Continuar</button>
             </form>
+
+            <script>
+                function checkRut(rut) {
+                    var valor = rut.value.replace(/[^0-9kK]/g, ""); // Eliminar caracteres no válidos
+                    var cuerpo = valor.slice(0, -1);
+                    var dv = valor.slice(-1).toUpperCase();
+
+                    if (valor.length < 2) return;
+
+                    rut.value = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+                }
+            </script>
 
             <div class="links">
                 <a href="#">Recuperar tu clave</a>

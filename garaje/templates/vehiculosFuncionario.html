@@ -1,0 +1,56 @@
+{% extends 'base_funcionario.html' %}
+
+{% block title %}Vehículos - Gestión Garaje{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Vehículos Disponibles</h1>
+</div>
+
+<div class="vehicle-grid">
+    {% for item in vehiculos_info %}
+    <div
+        class="vehicle-card {% if item.vehiculo.estado == 'DISPONIBLE' %}card-available{% else %}card-unavailable{% endif %}">
+
+        <div class="vehicle-header">
+            <h3 class="vehicle-title">{{ item.vehiculo.patente }}</h3>
+            <span class="vehicle-year-badge">{{ item.vehiculo.año }}</span>
+        </div>
+
+        <h4 class="vehicle-model">{{ item.vehiculo.marca }} {{ item.vehiculo.modelo }}</h4>
+
+        <div class="vehicle-details">
+            <p><strong>Tipo:</strong> {{ item.vehiculo.vehiculoTipo }}</p>
+            <p><strong>Unidad:</strong> {{ item.vehiculo.departamento }}</p>
+
+            {% if item.asignado_a %}
+            <p style="color: var(--color-teal); font-weight: 500;">
+                <strong>Asignado:</strong> {{ item.asignado_a.nombre }}
+            </p>
+            {% elif item.vehiculo.estado == 'DISPONIBLE' %}
+            <p style="color: var(--color-teal); font-weight: 500;">
+                <strong>Estado:</strong> Disponible
+            </p>
+            {% else %}
+            <p style="color: var(--color-red); font-weight: 500;">
+                <strong>Estado:</strong> No Disponible
+            </p>
+            {% endif %}
+        </div>
+
+        <div class="vehicle-actions">
+            {% if item.vehiculo.estado == 'DISPONIBLE' %}
+            <a href="{% url 'garaje:crear_solicitud' %}?vehiculo_id={{ item.vehiculo.id }}" class="btn-primary w-100">
+                Solicitar Vehículo
+            </a>
+            {% else %}
+            <button disabled class="w-100"
+                style="padding: 10px; background-color: #f1f3f5; color: #adb5bd; border: none; border-radius: 4px; cursor: not-allowed; font-weight: 500;">
+                No Disponible
+            </button>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends 'base_funcionario.html' %}
+
+{% block title %}Inicio - Funcionario{% endblock %}
+
+{% block content %}
+<h1>Bienvenido, {{ usuario.nombre }}</h1>
+
+<div class="dashboard-stats" style="margin-top: 20px;">
+    <h2>Resumen</h2>
+
+    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+        <!-- Card: Solicitudes Totales -->
+        <div
+            style="flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+            <h3 style="margin-top: 0; color: #555;">Solicitudes Totales</h3>
+            <p style="font-size: 2em; font-weight: bold; color: #0082CA; margin: 10px 0;">{{ solicitudes|length }}</p>
+            <a href="{% url 'garaje:crear_solicitud' %}"
+                style="color: #00AFAA; text-decoration: none; font-weight: bold;">+ Nueva Solicitud</a>
+        </div>
+
+        <!-- Card: Próximo Viaje (Simulated logic or just informational) -->
+        <div
+            style="flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+            <h3 style="margin-top: 0; color: #555;">Estado</h3>
+            <p>Gestiona tus solicitudes de vehículos institucionales de manera rápida y sencilla.</p>
+        </div>
+    </div>
+
+    <!-- Section: Mis Solicitudes -->
+    <div
+        style="margin-top: 20px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="margin: 0; color: #555;">Mis Solicitudes Recientes</h3>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="background: #003DA6; color: white;">
+                    <th style="padding: 10px; border: 1px solid #ddd;">Vehículo</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Fecha</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Horario</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Destino</th>
+                    <th style="padding: 10px; border: 1px solid #ddd;">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for solicitud in solicitudes %}
+                <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd;">
+                        <strong>{{ solicitud.vehiculo_solicita.patente }}</strong>
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">{{ solicitud.fecha|date:"d/m/Y" }}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">
+                        {{ solicitud.hora_salida|time:"H:i" }} - {{ solicitud.hora_llegada|time:"H:i" }}
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">
+                        {{ solicitud.destino }}
+                        <br><small style="color: #666;">{{ solicitud.tarea }}</small>
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
+                        <span style="
+                            padding: 4px 8px; 
+                            border-radius: 12px; 
+                            font-size: 12px; 
+                            font-weight: bold;
+                            color: white;
+                            {% if solicitud.estado == 'PENDIENTE' %}background-color: #FFCD00; color: black;
+                            {% elif solicitud.estado == 'APROBADO' %}background-color: #00AFAA;
+                            {% elif solicitud.estado == 'RECHAZADO' %}background-color: #E1251B;{% endif %}
+                        ">
+                            {{ solicitud.get_estado_display }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align: center; padding: 20px; color: #666;">
+                        No tienes solicitudes registradas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

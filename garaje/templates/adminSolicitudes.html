@@ -1,0 +1,84 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Gestión de Solicitudes - Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Administración de Solicitudes</h1>
+</div>
+
+<div class="dashboard-card" style="margin-top: 20px;">
+    <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+            <tr style="background: #003DA6; color: white;">
+                <th style="padding: 12px; text-align: left;">Vehículo</th>
+                <th style="padding: 12px; text-align: left;">Solicitante</th>
+                <th style="padding: 12px; text-align: left;">Fecha / Hora</th>
+                <th style="padding: 12px; text-align: left;">Destino</th>
+                <th style="padding: 12px; text-align: center;">Estado</th>
+                <th style="padding: 12px; text-align: center;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for solic in solicitudes %}
+            <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px;">
+                    <strong>{{ solic.vehiculo_solicita.patente }}</strong>
+                </td>
+                <td style="padding: 12px;">
+                    {{ solic.usuario_solicita.nombre }}<br>
+                    <small style="color: #666;">{{ solic.usuario_solicita.area }}</small>
+                </td>
+                <td style="padding: 12px;">
+                    {{ solic.fecha|date:"d/m/Y" }}<br>
+                    <small>{{ solic.hora_salida|time:"H:i" }} - {{ solic.hora_llegada|time:"H:i" }}</small>
+                </td>
+                <td style="padding: 12px;">
+                    {{ solic.destino }}<br>
+                    <small style="color: #666;">{{ solic.tarea }}</small>
+                </td>
+                <td style="padding: 12px; text-align: center;">
+                    <span style="
+                        padding: 4px 10px; 
+                        border-radius: 12px; 
+                        font-size: 12px; 
+                        font-weight: bold;
+                        color: white;
+                        display: inline-block;
+                        {% if solic.estado == 'PENDIENTE' %}background-color: #FFCD00; color: black;
+                        {% elif solic.estado == 'APROBADO' %}background-color: #00AFAA;
+                        {% elif solic.estado == 'RECHAZADO' %}background-color: #E1251B;{% endif %}
+                    ">
+                        {{ solic.get_estado_display }}
+                    </span>
+                </td>
+                <td style="padding: 12px; text-align: center;">
+                    {% if solic.estado == 'PENDIENTE' %}
+                    <form action="{% url 'garaje:gestionar_solicitud' solic.id %}" method="post"
+                        style="display: inline-flex; gap: 5px;">
+                        {% csrf_token %}
+                        <button type="submit" name="accion" value="aprobar" title="Aprobar"
+                            style="background-color: #00AFAA; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
+                            ✓
+                        </button>
+                        <button type="submit" name="accion" value="rechazar" title="Rechazar"
+                            style="background-color: #E1251B; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">
+                            ✕
+                        </button>
+                    </form>
+                    {% else %}
+                    <span style="color: #999; font-size: 12px;">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" style="text-align: center; padding: 30px; color: #666;">
+                    No hay solicitudes registradas.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

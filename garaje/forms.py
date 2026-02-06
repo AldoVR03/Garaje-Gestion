@@ -1,9 +1,9 @@
 from django import forms
-from .models import Usuario_ClaveUnica, Vehiculo, Documento
+from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud
 
 class UsuarioForm(forms.ModelForm):
     ROL_CHOICES = [
-        ('Usuario', 'Usuario'),
+        ('Funcionario', 'Funcionario'),
         ('Conductor', 'Conductor'),
         ('Supervisor', 'Supervisor'),
     ]
@@ -75,4 +75,23 @@ class FacturaCombustibleForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # Filter to show only available vehicles
         self.fields['vehiculo'].queryset = Vehiculo.objects.filter(estado='DISPONIBLE')
+
+class SolicitudForm(forms.ModelForm):
+    class Meta:
+        model = Solicitud
+        fields = ['vehiculo_solicita', 'fecha', 'hora_salida', 'hora_llegada', 'destino', 'tarea', 'razon']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}),
+            'hora_salida': forms.TimeInput(attrs={'type': 'time'}),
+            'hora_llegada': forms.TimeInput(attrs={'type': 'time'}),
+            'razon': forms.Textarea(attrs={'rows': 3}),
+        }
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Only show available vehicles for selection
+        self.fields['vehiculo_solicita'].queryset = Vehiculo.objects.filter(estado='DISPONIBLE')
+        # Add basic styling class to all fields
+        for field in self.fields:
+            self.fields[field].widget.attrs['class'] = 'form-control'
 

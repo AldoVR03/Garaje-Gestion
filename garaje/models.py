@@ -36,13 +36,15 @@ class Usuario_ClaveUnica(models.Model):
 class Solicitud(models.Model):
     destino = models.CharField(max_length=50)
     fecha = models.DateField()
-    hora = models.TimeField()
+    hora_salida = models.TimeField()
+    hora_llegada = models.TimeField()
+    razon = models.TextField(max_length=200, null=True, blank=True)
     estado_solicitud = [
         ('PENDIENTE', 'Pendiente'),
         ('APROBADO', 'Aprobado'),
         ('RECHAZADO', 'Rechazado'),
     ]
-    estado = models.CharField(max_length=50, choices=estado_solicitud)
+    estado = models.CharField(max_length=50, choices=estado_solicitud, default='PENDIENTE')
     tarea = models.CharField(max_length=50)
     #FK
     usuario_solicita = models.ForeignKey(Usuario_ClaveUnica, on_delete=models.CASCADE)
