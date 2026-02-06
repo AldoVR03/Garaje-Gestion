@@ -27,10 +27,11 @@ SECRET_KEY = 'django-insecure-7fw7uruk4q*x@a6d^d1ila62-3wli@a=(48%5nd--plri6ekwq
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = ['.vercel.app', '.now.sh', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = ['*']
 
 CSRF_TRUSTED_ORIGINS = [
     'https://gesti-n-garaje.vercel.app',
+    'https://garaje-gestion-xlwf.vercel.app',
     'https://*.vercel.app' 
 ]
 
