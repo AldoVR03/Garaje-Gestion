@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-7fw7uruk4q*x@a6d^d1ila62-3wli@a=(48%5nd--plri6ekwq'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 ALLOWED_HOSTS = ['.vercel.app', '.now.sh', '127.0.0.1', 'localhost']
 
@@ -93,7 +93,9 @@ if 'DATABASE_URL' not in os.environ and 'POSTGRES_URL' in os.environ:
     os.environ['DATABASE_URL'] = os.environ['POSTGRES_URL']
 
 DATABASES['default'] = dj_database_url.config(
-    default='sqlite:///' + str(BASE_DIR / 'db.sqlite3')
+    default='sqlite:///' + str(BASE_DIR / 'db.sqlite3'),
+    conn_max_age=600,
+    ssl_require=True
 )
 
 
