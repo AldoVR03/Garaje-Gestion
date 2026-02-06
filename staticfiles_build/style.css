@@ -1,0 +1,342 @@
+:root {
+    --color-yellow: #FFCD00;
+    /* 116 C */
+    --color-light-orange: #FFB259;
+    /* 150 C */
+    --color-orange: #FF6B00;
+    /* 1505 C */
+    --color-red: #E1251B;
+    /* 485 C */
+    --color-teal: #00AFAA;
+    /* 326 C */
+    --color-process-blue: #0082CA;
+    /* Process Blue C */
+    --color-dark-blue: #003DA6;
+    /* 293 C */
+    --color-white: #ffffff;
+    --color-black: #000000;
+}
+
+.container {
+    display: grid;
+    min-height: 100vh;
+    gap: 10px;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: 1fr 101px;
+    grid-template-areas:
+        "sd-l main"
+        "ft ft";
+    min-height: 100vh;
+}
+
+@media (max-width: 768px) {
+    .container {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto;
+        grid-template-areas:
+            "sd-l"
+            "main"
+            "ft";
+    }
+}
+
+main {
+    grid-area: main;
+    background: #ffffff;
+    padding: 10px;
+}
+
+.sidebar-l {
+    grid-area: sd-l;
+    background: var(--color-teal);
+    padding: 20px;
+}
+
+footer {
+    grid-area: ft;
+    background: var(--color-dark-blue);
+    padding: 10px;
+}
+
+.boton-menu {
+    background-color: var(--color-light-orange);
+    white-space: nowrap;
+    padding: 10px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: bold;
+    transition: background-color 0.3s ease;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+    border: none;
+    display: block;
+    text-decoration: none;
+    text-align: center;
+    color: black;
+}
+
+.boton-menu-cont {
+    display: block;
+    margin: 0;
+}
+
+/* Modal Styling */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgb(0, 0, 0);
+    background-color: rgba(0, 0, 0, 0.4);
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 15% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 80%;
+    border-radius: 8px;
+}
+
+.close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.close:hover,
+.close:focus {
+    color: black;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* Form Styles inside Modal */
+.modal-content form {
+    display: flex;
+    flex-direction: column;
+}
+
+.modal-content p {
+    margin-bottom: 15px;
+}
+
+.modal-content label {
+    font-weight: bold;
+    display: block;
+    margin-bottom: 5px;
+    color: #333;
+}
+
+.modal-content input[type="text"],
+.modal-content input[type="number"],
+.modal-content select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    /* Make sure padding doesn't affect width */
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.modal-content input[type="submit"] {
+    margin-top: 10px;
+    background-color: var(--color-teal);
+    /* Match sidebar color */
+    color: white;
+}
+
+.modal-content input[type="submit"]:hover {
+    background-color: var(--color-process-blue);
+}
+
+/* Vehicle Status Button Styles */
+.btn-estado {
+    color: white !important;
+    border: none !important;
+    padding: 8px 16px !important;
+    border-radius: 6px !important;
+    cursor: pointer !important;
+    display: inline-block !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    line-height: normal;
+    text-decoration: none;
+    transition: all 0.3s ease !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-estado:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.btn-disponible {
+    background-color: var(--color-teal) !important;
+}
+
+.btn-disponible:hover {
+    background-color: var(--color-process-blue) !important;
+}
+
+.btn-no-disponible {
+    background-color: var(--color-red) !important;
+}
+
+.btn-no-disponible:hover {
+    background-color: var(--color-orange) !important;
+}
+
+/* Custom File Input Styling */
+.custom-file-input {
+    position: relative;
+    display: inline-block;
+    cursor: pointer;
+}
+
+.custom-file-input input[type="file"] {
+    position: absolute;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+.file-input-label {
+    display: inline-block;
+    padding: 8px 16px;
+    background-color: var(--color-process-blue);
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.file-input-label:hover {
+    background-color: var(--color-dark-blue);
+}
+
+input[type="file"] {
+    padding: 8px !important;
+    border: 2px dashed #ddd !important;
+    border-radius: 4px !important;
+    cursor: pointer !important;
+    transition: border-color 0.3s ease !important;
+}
+
+input[type="file"]:hover {
+    border-color: var(--color-teal) !important;
+}
+
+input[type="date"],
+input[type="datetime-local"] {
+    border-radius: 4px !important;
+    cursor: pointer !important;
+}
+
+/* Vehicle Card Grid System */
+.vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 15px;
+    padding-bottom: 20px;
+}
+
+.vehicle-card {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    padding: 15px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    position: relative;
+    border-left: 6px solid #ccc;
+    /* Default fallback */
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.vehicle-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+
+.card-available {
+    border-left-color: var(--color-teal);
+}
+
+.card-unavailable {
+    border-left-color: var(--color-red);
+}
+
+.vehicle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.vehicle-title {
+    margin: 0;
+    color: #333;
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.vehicle-year-badge {
+    background-color: #f1f3f5;
+    color: #555;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.vehicle-model {
+    margin: 0 0 15px 0;
+    font-size: 1.1rem;
+    color: var(--color-dark-blue);
+    font-weight: 500;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #eee;
+}
+
+.vehicle-details {
+    margin-top: auto;
+    /* Pushes content down if needed, or keeps spacing */
+    font-size: 0.95rem;
+    color: #555;
+    flex-grow: 1;
+}
+
+.vehicle-details p {
+    margin: 8px 0;
+    display: flex;
+    align-items: center;
+}
+
+.vehicle-details strong {
+    color: #333;
+    margin-right: 6px;
+    min-width: 60px;
+}
+
+.vehicle-actions {
+    margin-top: 20px;
+}
+
+.w-100 {
+    width: 100%;
+    display: block;
+    text-align: center;
+}
