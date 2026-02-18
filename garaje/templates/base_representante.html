@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestión Garaje - Representante{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-brand">GARAJE</h2>
+                {% if usuario %}
+                <p class="sidebar-role">Representante</p>
+                {% else %}
+                <p class="sidebar-role">Representante</p>
+                {% endif %}
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'garaje:homeRepresentante' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'homeRepresentante' %}active{% endif %}">
+                    <i class="fas fa-list-alt me-2"></i> Mis Solicitudes
+                </a>
+                <a href="{% url 'garaje:vehiculos_representante' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'vehiculos_representante' %}active{% endif %}">
+                    <i class="fas fa-car me-2"></i> Vehículos Disp.
+                </a>
+                <a href="{% url 'garaje:crear_solicitud' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
+                    <i class="fas fa-plus-circle me-2"></i> Nueva Solicitud
+                </a>
+                <a href="{% url 'garaje:gestionar_solicitudes_area' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'gestionar_solicitudes_area' %}active{% endif %}">
+                    <i class="fas fa-tasks me-2"></i> Gestionar Solicitudes
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
+                    <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>{% block page_title %}Panel Representante{% endblock %}</h1>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>

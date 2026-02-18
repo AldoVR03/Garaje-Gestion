@@ -1,0 +1,4 @@
+--- Usuarios y Roles ---
+User: seba (RUT: 09.876.543-2) - Role: Funcionario
+User: Aldo (RUT: 21.272.226-k) - Role: Admin
+User: guardia (RUT: 2.345.678-9) - Role: Guardia

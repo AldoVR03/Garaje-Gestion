@@ -1,6 +1,7 @@
 {% extends 'base_admin.html' %}
 
 {% block title %}Editar Vehículo{% endblock %}
+{% block page_title %}Editar Vehículo{% endblock %}
 
 {% block content %}
 <style>
@@ -30,35 +31,45 @@
         display: block;
         font-weight: bold;
         margin-bottom: 5px;
+        color: var(--color-black-text);
     }
 
     .edit-form input,
     .edit-form select {
         width: 100%;
         padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 4px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
         box-sizing: border-box;
+    }
+
+    .edit-form input:focus,
+    .edit-form select:focus {
+        border-color: var(--color-blue-process);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 130, 202, 0.2);
     }
 </style>
 
-<a href="{% url 'garaje:admin_vehiculos' %}" class="back-arrow">
-    ←
-</a>
+<!-- <a href="{% url 'garaje:admin_vehiculos' %}" class="back-arrow">←</a> -->
 
 <div style="max-width: 600px; margin: 40px auto 0;">
-    <h2>Ver / Editar Vehículo</h2>
-    <form method="post"
-        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
-        {% csrf_token %}
-
-        <div class="edit-form">
-            {{ form.as_p }}
+    <div class="card">
+        <div class="card-header">
+            <h3>Editar Datos del Vehículo</h3>
         </div>
+        <div class="card-body">
+            <form method="post" class="edit-form">
+                {% csrf_token %}
+                {{ form.as_p }}
 
-        <div style="margin-top: 20px;">
-            <button type="submit" class="boton-menu" style="width: 100%;">Guardar Cambios</button>
+                <div style="margin-top: 25px; display: flex; gap: 10px;">
+                    <a href="{% url 'garaje:admin_vehiculos' %}" class="btn btn-ghost"
+                        style="flex: 1; text-align: center;">Cancelar</a>
+                    <button type="submit" class="btn btn-primary" style="flex: 2;">Guardar Cambios</button>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
 </div>
 {% endblock %}

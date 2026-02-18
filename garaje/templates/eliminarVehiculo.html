@@ -1,31 +1,39 @@
 {% extends 'base_admin.html' %}
 
 {% block title %}Eliminar Vehículo{% endblock %}
+{% block page_title %}Confirmar Eliminación{% endblock %}
 
 {% block content %}
-<div
-    style="max-width: 500px; margin: 50px auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); text-align: center;">
-    <h2 style="color: #d9534f;">¿Eliminar Vehículo?</h2>
-    <p>Estás a punto de eliminar el siguiente vehículo:</p>
+<div style="max-width: 500px; margin: 50px auto;">
+    <div class="card" style="border-top: 5px solid var(--color-red);">
+        <div class="card-body text-center">
+            <i class="fas fa-exclamation-triangle"
+                style="font-size: 3rem; color: var(--color-red); margin-bottom: 1rem;"></i>
+            <h2 style="color: var(--color-red); margin-bottom: 1rem;">¿Eliminar Vehículo?</h2>
+            <p style="color: var(--color-gray-text);">Estás a punto de eliminar el siguiente vehículo:</p>
 
-    <div
-        style="background: #f9f9f9; padding: 15px; border-radius: 4px; border: 1px solid #eee; margin: 20px 0; text-align: left;">
-        <p><strong>Patente:</strong> {{ vehiculo.patente }}</p>
-        <p><strong>Marca:</strong> {{ vehiculo.marca }}</p>
-        <p><strong>Modelo:</strong> {{ vehiculo.modelo }}</p>
-        <p><strong>Propietario:</strong> {{ vehiculo.propietario }}</p>
-    </div>
+            <div
+                style="background: #FFF5F5; padding: 15px; border-radius: 8px; border: 1px solid #FED7D7; margin: 20px 0; text-align: left;">
+                <p style="margin: 5px 0;"><strong>Patente:</strong> {{ vehiculo.patente }}</p>
+                <p style="margin: 5px 0;"><strong>Marca:</strong> {{ vehiculo.marca }}</p>
+                <p style="margin: 5px 0;"><strong>Modelo:</strong> {{ vehiculo.modelo }}</p>
+                <p style="margin: 5px 0;"><strong>Propietario:</strong> {{ vehiculo.propietario }}</p>
+            </div>
 
-    <p style="color: #666; font-size: 14px;">Esta acción no se puede deshacer.</p>
+            <p style="color: var(--color-red); font-size: 0.9rem; font-weight: 600;">Esta acción no se puede deshacer.
+            </p>
 
-    <form method="post" style="margin-top: 25px;">
-        {% csrf_token %}
-        <div style="display: flex; justify-content: center; gap: 15px;">
-            <a href="{% url 'garaje:admin_vehiculos' %}" class="boton-menu"
-                style="background-color: #6c757d; width: auto; min-width: 120px;">Cancelar</a>
-            <button type="submit" class="boton-menu"
-                style="background-color: #d9534f; width: auto; min-width: 120px;">Eliminar</button>
+            <form method="post" style="margin-top: 25px;">
+                {% csrf_token %}
+                <div style="display: flex; justify-content: center; gap: 15px;">
+                    <a href="{% url 'garaje:admin_vehiculos' %}" class="btn btn-ghost"
+                        style="width: 120px;">Cancelar</a>
+                    <button type="submit" class="btn btn-danger" style="width: 120px;">
+                        <i class="fas fa-trash-alt me-2"></i> Eliminar
+                    </button>
+                </div>
+            </form>
         </div>
-    </form>
+    </div>
 </div>
 {% endblock %}

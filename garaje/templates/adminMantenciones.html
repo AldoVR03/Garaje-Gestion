@@ -8,52 +8,63 @@
         <h2>Historial de Mantenciones</h2>
     </div>
 
-    <div class="lista-usuarios">
-        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
-            <thead>
-                <tr style="background-color: #eee;">
-                    <th style="padding: 10px; border: 1px solid #ddd;">Fecha</th>
-                    <th style="padding: 10px; border: 1px solid #ddd;">Vehículo</th>
-                    <th style="padding: 10px; border: 1px solid #ddd;">Usuario Responsable</th>
-                    <th style="padding: 10px; border: 1px solid #ddd;">Descripción</th>
-                    <th style="padding: 10px; border: 1px solid #ddd;">Documento Mantención</th>
-                    <th style="padding: 10px; border: 1px solid #ddd;">Factura</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for mantencion in mantenciones %}
-                <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ mantencion.fecha|default:"-" }}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ mantencion.vehiculo.patente }}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ mantencion.usuario.nombre }} ({{
-                        mantencion.usuario.rut }})</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ mantencion.descripcion|default:"-" }}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
-                        {% if mantencion.documento_mantencion %}
-                        <a href="{{ mantencion.documento_mantencion.url }}" target="_blank"
-                            style="background-color: #f0ad4e; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px;">Ver
-                            Documento</a>
-                        {% else %}
-                        <span style="color: #999;">Sin archivo</span>
-                        {% endif %}
-                    </td>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
-                        {% if mantencion.factura_mantencion %}
-                        <a href="{{ mantencion.factura_mantencion.url }}" target="_blank"
-                            style="background-color: #5bc0de; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px;">Ver
-                            Factura</a>
-                        {% else %}
-                        <span style="color: #999;">Sin archivo</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 10px;">No hay registros de mantenciones.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="card">
+        <div class="card-body p-0" style="padding: 0; overflow: hidden; border-radius: 12px;">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Vehículo</th>
+                            <th>Usuario Responsable</th>
+                            <th>Descripción</th>
+                            <th>Documento Mantención</th>
+                            <th>Factura</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for mantencion in mantenciones %}
+                        <tr>
+                            <td><strong>{{ mantencion.fecha|default:"-" }}</strong></td>
+                            <td>{{ mantencion.vehiculo.patente }}</td>
+                            <td>{{ mantencion.usuario.nombre }} <span
+                                    style="color: var(--text-secondary); font-size: 0.9em;">({{ mantencion.usuario.rut
+                                    }})</span></td>
+                            <td>{{ mantencion.descripcion|default:"-" }}</td>
+                            <td class="text-center">
+                                {% if mantencion.documento_mantencion %}
+                                <a href="{{ mantencion.documento_mantencion.url }}" target="_blank"
+                                    class="badge badge-warning" style="text-decoration: none;">
+                                    <i class="fas fa-file-alt"></i> Ver Documento
+                                </a>
+                                {% else %}
+                                <span style="color: var(--text-secondary);">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if mantencion.factura_mantencion %}
+                                <a href="{{ mantencion.factura_mantencion.url }}" target="_blank"
+                                    class="badge badge-info" style="text-decoration: none;">
+                                    <i class="fas fa-file-invoice-dollar"></i> Ver Factura
+                                </a>
+                                {% else %}
+                                <span style="color: var(--text-secondary);">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 3rem;">
+                                <i class="fas fa-tools"
+                                    style="font-size: 2rem; color: var(--color-gray-medium); margin-bottom: 1rem;"></i>
+                                <div style="color: var(--color-gray-text);">No hay registros de mantenciones.</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 </section>
 {% endblock %}

@@ -1,156 +1,117 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Home Admin{% endblock %}</title>
+    <title>{% block title %}Administración - Gestión Garaje{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
 <body>
-    <div class="container">
-        <!-- Notification Styles -->
-        <style>
-            .notification-container {
-                position: absolute;
-                top: 20px;
-                right: 30px;
-                cursor: pointer;
-            }
-
-            .bell-icon {
-                font-size: 24px;
-                color: #333;
-            }
-
-            .notification-count {
-                background-color: #E1251B;
-                /* Pantone 485 C */
-                color: white;
-                border-radius: 50%;
-                padding: 2px 6px;
-                font-size: 12px;
-                vertical-align: top;
-                margin-left: -10px;
-            }
-
-            .notification-dropdown {
-                display: none;
-                position: absolute;
-                right: 0;
-                background-color: #f9f9f9;
-                min-width: 300px;
-                box-shadow: 0px 8px 16px 0px rgba(0, 0, 0, 0.2);
-                z-index: 1;
-                border: 1px solid #ddd;
-                border-radius: 4px;
-            }
-
-            .notification-dropdown p {
-                color: black;
-                padding: 12px 16px;
-                text-decoration: none;
-                display: block;
-                border-bottom: 1px solid #eee;
-                margin: 0;
-                font-size: 14px;
-            }
-
-            .notification-dropdown p:last-child {
-                border-bottom: none;
-            }
-
-            .notification-dropdown .vencido {
-                border-left: 5px solid #E1251B;
-                /* Pantone 485 C */
-                background-color: #fff0f0;
-            }
-
-            .notification-dropdown .por-vencer {
-                border-left: 5px solid #FFCD00;
-                /* Pantone 116 C */
-                background-color: #fff8e1;
-            }
-        </style>
-
-        <!-- Notification Bell -->
-        <div class="notification-container" onclick="toggleNotifications()">
-            <span class="bell-icon">&#128276;</span> <!-- Unicode Bell -->
-            {% if alertas %}
-            <span class="notification-count">{{ alertas|length }}</span>
-            {% endif %}
-            <div id="notificationDropdown" class="notification-dropdown">
-                {% if alertas %}
-                {% for alerta in alertas %}
-                <p class="{{ alerta.clase }}">
-                    <strong>{{ alerta.vehiculo }}</strong> ({{ alerta.propietario }})<br>
-                    {{ alerta.tipo }} - {{ alerta.estado }}<br>
-                    <small>{{ alerta.fecha|date:"d/m/Y" }}</small>
-                </p>
-                {% endfor %}
-                {% else %}
-                <p>No hay notificaciones.</p>
-                {% endif %}
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-brand">GARAJE</h2>
+                <p class="sidebar-role">Administrador</p>
             </div>
-        </div>
 
-        <aside class="sidebar-l">
-            <br>
-            <a href="{% url 'garaje:homeAdmin' %}" class="boton-menu">
-                <p class="boton-menu-cont">Menu inicial</p>
-            </a>
-            <a href="{% url 'garaje:admin_solicitudes' %}" class="boton-menu">
-                <p class="boton-menu-cont">Solicitudes</p>
-            </a>
-            <a href="{% url 'garaje:admin_usuario' %}" class="boton-menu">
-                <p class="boton-menu-cont">Usuarios</p>
-            </a>
-            <a href="{% url 'garaje:admin_vehiculos' %}" class="boton-menu">
-                <p class="boton-menu-cont">Vehículos</p>
-            </a>
-            <a href="{% url 'garaje:admin_mantenciones' %}" class="boton-menu">
-                <p class="boton-menu-cont">Mantenciones</p>
-            </a>
-            <a href="{% url 'garaje:admin_combustible' %}" class="boton-menu">
-                <p class="boton-menu-cont">Combustible</p>
-            </a>
-            <a href="{% url 'garaje:reporte_combustible' %}" class="boton-menu">
-                <p class="boton-menu-cont">Reporte Combustible</p>
-            </a>
-            <a href="{% url 'garaje:reporte_uso' %}" class="boton-menu">
-                <p class="boton-menu-cont">Reporte Uso</p>
-            </a>
-            <a href="{% url 'garaje:inicio' %}" class="boton-menu">
-                <p class="boton-menu-cont">Cerrar sesion</p>
-            </a>
+            <nav class="sidebar-nav">
+                <a href="{% url 'garaje:homeAdmin' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'homeAdmin' %}active{% endif %}">
+                    <i class="fas fa-home me-2"></i> Inicio
+                </a>
+                <a href="{% url 'garaje:admin_solicitudes' %}"
+                    class="nav-item {% if 'solicitud' in request.path %}active{% endif %}">
+                    <i class="fas fa-clipboard-list me-2"></i> Solicitudes
+                </a>
+                <a href="{% url 'garaje:admin_usuario' %}"
+                    class="nav-item {% if 'usuario' in request.path %}active{% endif %}">
+                    <i class="fas fa-users me-2"></i> Usuarios
+                </a>
+                <a href="{% url 'garaje:admin_vehiculos' %}"
+                    class="nav-item {% if 'vehiculo' in request.path %}active{% endif %}">
+                    <i class="fas fa-car me-2"></i> Vehículos
+                </a>
+                <a href="{% url 'garaje:admin_mantenciones' %}"
+                    class="nav-item {% if 'mantencion' in request.path %}active{% endif %}">
+                    <i class="fas fa-tools me-2"></i> Mantenciones
+                </a>
+
+                <h3 style="font-size: 0.9rem; color: var(--color-gray-text); margin: 1rem 0 0.5rem 1rem;">REPORTES</h3>
+
+                <a href="{% url 'garaje:reporte_uso' %}"
+                    class="nav-item {% if 'reporte-uso' in request.path %}active{% endif %}">
+                    <i class="fas fa-chart-pie me-2"></i> Rep. Uso
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
+                    <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+                </a>
+            </div>
         </aside>
 
-        <main>
-            {% block content %}
-            {% endblock %}
-        </main>
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <!-- TOP HEADER -->
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>{% block page_title %}Panel de Control{% endblock %}</h1>
+                </div>
 
-        <footer><span class="lblPreview">Footer</span></footer>
+                <div class="header-actions">
+                    <!-- Notifications -->
+                    <div class="notification-container" onclick="toggleNotifications()">
+                        <i class="fas fa-bell bell-icon"></i>
+                        {% if alertas %}
+                        <span class="notification-count">{{ alertas|length }}</span>
+                        {% endif %}
+
+                        <div id="notificationDropdown" class="notification-dropdown">
+                            {% if alertas %}
+                            {% for alerta in alertas %}
+                            <div class="notification-item {{ alerta.clase }}">
+                                <strong>{{ alerta.vehiculo }}</strong> <br>
+                                <span style="font-size: 0.85em; color: #666;">{{ alerta.propietario }}</span><br>
+                                {{ alerta.tipo }} - {{ alerta.estado }}
+                            </div>
+                            {% endfor %}
+                            {% else %}
+                            <div class="notification-item">
+                                No hay notificaciones nuevas.
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- CONTENT WRAPPER -->
+            <div class="content-wrapper">
+                {% block content %}
+                {% endblock %}
+            </div>
+        </main>
     </div>
 
     <script>
         function toggleNotifications() {
             var dropdown = document.getElementById("notificationDropdown");
-            if (dropdown.style.display === "block") {
-                dropdown.style.display = "none";
-            } else {
-                dropdown.style.display = "block";
-            }
+            dropdown.classList.toggle("show");
         }
 
         // Close dropdown if clicking outside
         window.onclick = function (event) {
-            if (!event.target.matches('.bell-icon') && !event.target.matches('.notification-count') && !event.target.matches('.notification-container')) {
+            if (!event.target.closest('.notification-container')) {
                 var dropdown = document.getElementById("notificationDropdown");
-                if (dropdown && dropdown.style.display === "block") {
-                    dropdown.style.display = "none";
+                if (dropdown && dropdown.classList.contains('show')) {
+                    dropdown.classList.remove('show');
                 }
             }
         }

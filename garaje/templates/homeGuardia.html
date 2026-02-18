@@ -1,0 +1,126 @@
+{% extends 'base_guardia.html' %}
+
+{% block title %}Inicio - Guardia{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h3 style="color: var(--color-blue-inst);">Vista de solicitudes de vehículos</h3>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr; gap: 2rem;">
+
+    <div style="text-align: right;">
+        <a href="{% url 'garaje:registrar_salida_manual' %}" class="btn btn-primary"
+            style="padding: 10px 20px; box-shadow: var(--shadow-sm);">
+            <i class="fas fa-sign-out-alt me-2"></i> Registrar Salida Manual
+        </a>
+    </div>
+
+    <!-- SECTION: ENTRADAS PENDIENTES (Returns) -->
+    <div class="card"
+        style="border: 2px solid var(--color-blue-process); box-shadow: 0 4px 15px rgba(0, 123, 255, 0.15);">
+        <div class="d-flex align-center"
+            style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <div style="margin-left: 1rem;">
+                <h2 style="color: var(--color-blue-process); margin: 0;">Entradas Pendientes</h2>
+                <span class="text-label">{{ entradas_pendientes|length }} Vehículos por validar ingreso</span>
+            </div>
+        </div>
+
+        {% if entradas_pendientes %}
+        <div class="grid-responsive"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; margin-top: 0;">
+            {% for solicitud in entradas_pendientes %}
+            <div
+                style="background: #eef6fc; border: 1px solid #b8daff; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <h3 style="color: var(--color-blue-inst); font-size: 1.5rem; margin-bottom: 0.5rem; margin-top: 0;">
+                    {{ solicitud.vehiculo_solicita.patente }}
+                </h3>
+                <p style="margin: 0; font-weight: 500; color: #004085;">
+                    {{ solicitud.vehiculo_solicita.marca }}
+                    {{ solicitud.vehiculo_solicita.modelo }}
+                </p>
+
+                <div style="margin: 1rem 0; padding: 15px; background: white; border-radius: 8px;">
+                    <div class="d-flex align-center" style="margin-bottom: 5px;">
+                        <strong>{{ solicitud.usuario_solicita.nombre }}</strong>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 1rem;">
+                    <a href="{% url 'garaje:validar_llegada' solicitud.id %}" class="btn btn-primary btn-block"
+                        style="text-decoration: none; display: block; padding: 12px; background-color: var(--color-blue-process); border-color: var(--color-blue-process); color: white; font-weight: bold;">
+                        📋 INSPECCIONAR Y VALIDAR
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 2rem; color: var(--text-secondary);">
+            No hay vehículos esperando validación de ingreso.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SECTION: PENDIENTES (Priority) -->
+    <div class="card" style="border: 2px solid var(--danger); box-shadow: 0 4px 15px rgba(225, 37, 27, 0.15);">
+        <div class="d-flex align-center"
+            style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <div
+                style="background: var(--danger); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: bold;">
+                !</div>
+            <div style="margin-left: 1rem;">
+                <h2 style="color: var(--danger); margin: 0;">Salidas Pendientes</h2>
+                <span class="text-label">{{ pendientes|length }} Vehículos esperando validación</span>
+            </div>
+        </div>
+
+        {% if pendientes %}
+        <div class="grid-responsive"
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 0;">
+            {% for solicitud in pendientes %}
+            <div
+                style="background: #fff5f5; border: 1px solid #fecaca; border-radius: 8px; padding: 1.5rem; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <h3 style="color: var(--danger); font-size: 1.5rem; margin-bottom: 0.5rem; margin-top: 0;">
+                    {{ solicitud.vehiculo_solicita.patente }}
+                </h3>
+                <p style="margin: 0; font-weight: 500; color: #7f1d1d;">
+                    {{ solicitud.vehiculo_solicita.marca }}
+                    {{ solicitud.vehiculo_solicita.modelo }}
+                </p>
+
+                <div style="margin: 1rem 0; padding: 15px; background: white; border-radius: 8px;">
+                    <div class="d-flex align-center" style="margin-bottom: 5px;">
+                        <strong>
+                            {{ solicitud.usuario_solicita.nombre }}
+                        </strong>
+                    </div>
+                </div>
+
+                <div style="text-align: center; margin-top: 1rem;">
+                    <a href="{% url 'garaje:validar_salida' solicitud.id %}" class="btn btn-danger btn-block"
+                        style="text-decoration: none; display: block; padding: 12px; font-weight: bold; font-size: 1.1rem;">
+                        VALIDAR SALIDA
+                    </a>
+                </div>
+                <div class="text-center" style="margin-top: 15px;">
+                    <a href="{% url 'garaje:detalle_solicitud' solicitud.id %}"
+                        style="color: var(--text-secondary); font-size: 0.9rem; text-decoration: underline;">
+                        Ver detalles completos
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 2rem; color: var(--text-secondary);">
+            No hay vehículos esperando salida en este momento.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Validated Section Removed - Moved to Historial View -->
+
+</div>
+{% endblock %}

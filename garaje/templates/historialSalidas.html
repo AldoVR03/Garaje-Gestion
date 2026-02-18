@@ -1,0 +1,124 @@
+{% extends 'base_guardia.html' %}
+
+{% block title %}Historial Salidas - Guardia{% endblock %}
+{% block page_title %}Historial de Salidas{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 2rem;">
+    <h3
+        style="margin-bottom: 1.5rem; color: var(--color-blue-inst); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <i class="fas fa-filter me-2"></i> Filtros de Búsqueda
+    </h3>
+    <!-- Filters -->
+    <form method="get" class="filter-bar"
+        style="background: #f8fafc; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem;">
+        <div class="grid-responsive"
+            style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="fecha" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Fecha</label>
+                <input type="date" name="fecha" id="fecha" value="{{ filtros.fecha|default:'' }}" class="form-control"
+                    style="width: 100%;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="patente" style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Patente</label>
+                <input type="text" name="patente" id="patente" value="{{ filtros.patente|default:'' }}"
+                    placeholder="Ej: ABCD12" class="form-control" style="width: 100%;">
+            </div>
+
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">
+                    <i class="fas fa-search me-2"></i> Buscar
+                </button>
+                <a href="{% url 'garaje:historial_salidas' %}" class="btn btn-outline" style="background: white;">
+                    Limpiar
+                </a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <h3
+        style="margin-bottom: 1.5rem; color: var(--color-blue-inst); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">
+        <i class="fas fa-list me-2"></i> Resultados
+    </h3>
+    <!-- Table -->
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Fecha/Hora Salida</th>
+                    <th>Fecha/Hora Llegada</th>
+                    <th>Vehículo</th>
+                    <th>Conductor</th>
+
+                    <th>Estado Actual</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for solicitud in solicitudes %}
+                <tr>
+                    <td>
+                        <div style="display: flex; flex-direction: column;">
+                            <span style="font-weight: 600;">
+                                {{ solicitud.fecha_salida_guardia|date:"d/m/Y" }}
+                            </span>
+                            <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                                {{ solicitud.fecha_salida_guardia|date:"H:i" }} hrs
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <div style="display: flex; flex-direction: column;">
+                            {% with llegada=solicitud.get_llegada_real %}
+                            {% if llegada %}
+                            <span style="font-weight: 600;">
+                                {{ llegada|date:"d/m/Y" }}
+                            </span>
+                            <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                                {{ llegada|date:"H:i" }} hrs
+                            </span>
+                            {% else %}
+                            <span class="badge badge-neutral">En Curso</span>
+                            {% endif %}
+                            {% endwith %}
+                        </div>
+                    </td>
+
+                    <td>
+                        <div style="display: flex; align-items: center;">
+
+                            <div>
+                                <strong style="display: block;">{{ solicitud.vehiculo_solicita.patente }}</strong>
+                            </div>
+                        </div>
+                    </td>
+                    <td>{{ solicitud.usuario_solicita.nombre }}</td>
+
+                    <td>
+                        {% if solicitud.estado == 'FINALIZADO' %}
+                        <span class="badge badge-success">Finalizado</span>
+                        {% else %}
+                        <span class="badge badge-process">En Curso</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'garaje:detalle_solicitud' solicitud.id %}" class="btn btn-sm btn-outline">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center" style="padding: 2rem; color: var(--text-secondary);">
+                        No se encontraron registros de salidas validadas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

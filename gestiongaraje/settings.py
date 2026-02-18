@@ -25,7 +25,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-7fw7uruk4q*x@a6d^d1ila62-3wli@a=(48%5nd--plri6ekwq'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+# SECURITY WARNING: don't run with debug turned on in production!
+if 'DATABASE_URL' in os.environ:
+    # Production
+    DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+else:
+    # Local Development
+    DEBUG = True
 
 ALLOWED_HOSTS = ['*']
 
@@ -83,21 +89,23 @@ WSGI_APPLICATION = 'gestiongaraje.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
-}
-
 if 'DATABASE_URL' not in os.environ and 'POSTGRES_URL' in os.environ:
     os.environ['DATABASE_URL'] = os.environ['POSTGRES_URL']
 
-DATABASES['default'] = dj_database_url.config(
-    default='sqlite:///' + str(BASE_DIR / 'db.sqlite3'),
-    conn_max_age=600,
-    ssl_require=True
-)
+if 'DATABASE_URL' in os.environ:
+    # Production (Neon/Postgres)
+    DATABASES['default'] = dj_database_url.config(
+        conn_max_age=600,
+        ssl_require=True
+    )
+else:
+    # Local Development (SQLite)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -150,3 +158,5 @@ STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+LOGIN_URL = '/inicio/'

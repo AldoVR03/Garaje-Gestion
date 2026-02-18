@@ -1,0 +1,65 @@
+{% extends 'base_guardia.html' %}
+
+{% block title %}Salidas Pendientes - Guardia{% endblock %}
+{% block page_title %}Salidas Pendientes{% endblock %}
+
+{% block content %}
+<div class="card" style="border-top: 4px solid var(--color-orange);">
+    <div style="margin-bottom: 1.5rem;">
+        <h2 style="color: var(--color-text-primary); margin: 0;">Próximas Salidas</h2>
+        <p style="color: var(--text-secondary);">Vehículos aprobados para salir próximamente.</p>
+    </div>
+
+    {% if solicitudes %}
+    <div class="grid-responsive" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+        {% for solicitud in solicitudes %}
+        <div
+            style="background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; position: relative; overflow: hidden;">
+            <div
+                style="position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--color-orange);">
+            </div>
+
+            <div class="d-flex justify-between align-center" style="margin-bottom: 1rem;">
+                <span
+                    style="background: #fff7ed; color: #c2410c; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600;">
+                    Programado
+                </span>
+                <span style="color: var(--text-secondary); font-size: 0.9rem;">
+                    {{ solicitud.fecha|date:"d M" }} - {{ solicitud.hora_salida|date:"H:i" }}
+                </span>
+            </div>
+
+            <h3 style="margin-bottom: 0.5rem; font-size: 1.3rem;">{{ solicitud.vehiculo_solicita.patente }}</h3>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+                {{ solicitud.vehiculo_solicita.marca }} {{ solicitud.vehiculo_solicita.modelo }}
+            </p>
+
+            <div
+                style="display: flex; align-items: center; margin-bottom: 1rem; padding: 10px; background: #f8fafc; border-radius: 6px;">
+                <div
+                    style="width: 32px; height: 32px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-right: 10px;">
+                    <i class="fas fa-user" style="color: #64748b;"></i>
+                </div>
+                <div>
+                    <span style="display: block; font-size: 0.8rem; color: var(--text-secondary);">Conductor</span>
+                    <strong style="color: var(--color-text-primary);">{{ solicitud.usuario_solicita.nombre }}</strong>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                <a href="{% url 'garaje:detalle_solicitud' solicitud.id %}" class="btn btn-outline btn-block"
+                    style="text-align: center;">
+                    Ver Detalles
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center" style="padding: 3rem; background: #f8fafc; border-radius: 8px;">
+        <h3 style="color: var(--color-text-primary); margin-bottom: 0.5rem;">Sin salidas pendientes</h3>
+        <p style="color: var(--text-secondary);">No hay solicitudes aprobadas esperando salida.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

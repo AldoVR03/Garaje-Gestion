@@ -1,0 +1,169 @@
+{% extends 'base_guardia.html' %}
+
+{% block title %}Detalle Solicitud{% endblock %}
+
+{% block content %}
+<a href="{% url 'garaje:homeGuardia' %}"
+    style="display:inline-flex; align-items: center; gap: 5px; margin-bottom: 20px; color: var(--color-blue-process); text-decoration: none; font-weight: 500;">
+    <i class="fas fa-arrow-left"></i> Volver al Inicio
+</a>
+
+<div class="card">
+    <div class="card-header d-flex justify-between align-center">
+        <h2 style="margin: 0; color: var(--color-blue-inst);">Solicitud #{{ solicitud.id }}</h2>
+        <span
+            class="badge {% if solicitud.estado == 'EN_CURSO' %}badge-info{% elif solicitud.estado == 'APROBADO' %}badge-success{% else %}badge-neutral{% endif %}">
+            {{ solicitud.get_estado_display }}
+        </span>
+    </div>
+
+    <div class="card-body">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+            <!-- Vehicle Info -->
+            <div>
+                <h3
+                    style="color: var(--color-blue-process); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                    <i class="fas fa-car"></i> Información del Vehículo
+                </h3>
+                <div style="display: grid; gap: 0.5rem;">
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Patente:</span>
+                        <span class="badge badge-neutral" style="font-family: monospace; font-size: 1rem;">
+                            {{ solicitud.vehiculo_solicita.patente }}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Marca/Modelo:</span>
+                        <strong>
+                            {{ solicitud.vehiculo_solicita.marca }} {{ solicitud.vehiculo_solicita.modelo }}
+                        </strong>
+                    </div>
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Tipo:</span>
+                        <span>
+                            {{ solicitud.vehiculo_solicita.vehiculoTipo }}
+                        </span>
+                    </div>
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Color:</span>
+                        <span>
+                            {{ solicitud.vehiculo_solicita.color }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Info -->
+            <div>
+                <h3
+                    style="color: var(--color-blue-process); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                    <i class="fas fa-user"></i> Información del Funcionario
+                </h3>
+                <div style="display: grid; gap: 0.5rem;">
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Nombre:</span>
+                        <strong>
+                            {{ solicitud.usuario_solicita.nombre }}
+                            {{ solicitud.usuario_solicita.apellido|default:"" }}
+                        </strong>
+                    </div>
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">RUT:</span>
+                        <span>
+                            {{ solicitud.usuario_solicita.rut }}
+                        </span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Kilometraje Info -->
+            <div>
+                <h3
+                    style="color: var(--color-blue-process); border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem;">
+                    <i class="fas fa-tachometer-alt"></i> Registro de Kilometraje
+                </h3>
+                <div style="display: grid; gap: 0.5rem;">
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Salida:</span>
+                        <strong style="font-family: monospace; font-size: 1.1em;">
+                            {{ solicitud.kilometraje_salida|default:"---" }} km
+                        </strong>
+                    </div>
+                    <div class="d-flex justify-between">
+                        <span style="color: var(--color-gray-text);">Llegada:</span>
+                        <strong style="font-family: monospace; font-size: 1.1em;">
+                            {{ solicitud.kilometraje_llegada|default:"---" }} km
+                        </strong>
+                    </div>
+                    <div class="d-flex justify-between"
+                        style="border-top: 1px dashed var(--border-color); padding-top: 5px;">
+                        <span style="color: var(--color-gray-text);">Recorrido:</span>
+                        {% if solicitud.kilometraje_llegada and solicitud.kilometraje_salida %}
+                        <strong style="color: var(--color-success);">
+                            {{ solicitud.kilometraje_llegada|sub:solicitud.kilometraje_salida }} km
+                        </strong>
+                        {% else %}
+                        <span>---</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr style="margin: 2rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+        <!-- Trip Info -->
+        <div>
+            <h3 style="color: var(--color-blue-process); margin-bottom: 1rem;">
+                <i class="fas fa-map-marked-alt"></i> Detalles del Viaje
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                <div style="background: var(--color-gray-light); padding: 1rem; border-radius: 8px;">
+                    <span style="display: block; color: var(--color-gray-text); font-size: 0.9em;">Fecha y Hora</span>
+                    <strong style="display: block; font-size: 1.1em; color: var(--color-blue-inst);">
+                        {{ solicitud.fecha|date:"d/m/Y" }}
+                    </strong>
+                    <span>{{ solicitud.hora_salida|time:"H:i" }} - {{ solicitud.hora_llegada|time:"H:i" }}</span>
+                </div>
+                <div style="background: var(--color-gray-light); padding: 1rem; border-radius: 8px;">
+                    <span style="display: block; color: var(--color-gray-text); font-size: 0.9em;">Destino</span>
+                    <strong style="display: block; font-size: 1.1em;">
+                        {{ solicitud.destino }}
+                    </strong>
+                </div>
+                <div style="background: var(--color-gray-light); padding: 1rem; border-radius: 8px;">
+                    <span style="display: block; color: var(--color-gray-text); font-size: 0.9em;">Tarea/Razón</span>
+                    <strong style="display: block;">
+                        {{ solicitud.tarea }}
+                    </strong>
+
+                </div>
+            </div>
+        </div>
+
+        {% if not solicitud.validado_salida and solicitud.estado == 'EN_CURSO' %}
+        <div
+            style="margin-top: 3rem; text-align: center; padding: 2rem; background: #F0FFF4; border: 1px solid #C6F6D5; border-radius: 12px;">
+            <i class="fas fa-shield-alt" style="font-size: 2rem; color: var(--color-success); margin-bottom: 1rem;"></i>
+            <h3 style="margin-top: 0;">Validación de Salida</h3>
+            <p>Confirma que el vehículo y el funcionario están saliendo del recinto.</p>
+            <form action="{% url 'garaje:validar_salida' solicitud.id %}" method="post" style="margin-top: 1rem;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success btn-lg" style="padding: 1rem 2rem; font-size: 1.2rem;">
+                    <i class="fas fa-check-circle"></i> Validar Salida Ahora
+                </button>
+            </form>
+        </div>
+        {% elif solicitud.validado_salida %}
+        <div
+            style="margin-top: 2rem; padding: 1rem; background: #E6FFFA; border: 1px solid #B2F5EA; border-radius: 8px; text-align: center;">
+            <p style="color: #2C7A7B; margin: 0; font-weight: 600;">
+                <i class="fas fa-check-double"></i>
+                Salida Validada el {{ solicitud.fecha_salida_guardia|date:"d/m/Y H:i:s" }}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

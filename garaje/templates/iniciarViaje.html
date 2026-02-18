@@ -1,0 +1,128 @@
+{% extends 'base_funcionario.html' %}
+
+{% block title %}Iniciar Viaje{% endblock %}
+
+{% block content %}
+<div style="max-width: 800px; margin: 0 auto;">
+
+    <div class="d-flex align-center justify-between mb-20">
+        <div>
+            <h1>Iniciar Viaje</h1>
+            <p style="color: var(--text-secondary); margin-top: -5px;">Registra el estado inicial del vehículo</p>
+        </div>
+        <a href="{% url 'garaje:homeFuncionario' %}" class="btn btn-ghost">Cancelar</a>
+    </div>
+
+    <div class="grid-responsive" style="grid-template-columns: 1fr 1.5fr; gap: 20px; align-items: start;">
+
+        <!-- Vehicle Info Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3>Detalles del Viaje</h3>
+            </div>
+            <div class="card-body">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <div
+                        style="font-size: 3rem; background: var(--color-bg-light); width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px auto;">
+                        🚗
+                    </div>
+                    <h2 style="margin: 0; color: var(--color-blue-inst);">
+                        {{ solicitud.vehiculo_solicita.patente }}
+                    </h2>
+                    <p style="color: var(--text-secondary); margin: 0;">
+                        {{ solicitud.vehiculo_solicita.marca }}
+                        {{ solicitud.vehiculo_solicita.modelo }}
+                    </p>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <div class="mb-10">
+                        <span class="text-label">Destino</span>
+                        <div style="font-weight: 500;">{{ solicitud.destino }}</div>
+                    </div>
+                    <div class="mb-10">
+                        <span class="text-label">Fecha y Hora</span>
+                        <div style="font-weight: 500;">
+                            {{ solicitud.fecha|date:"d/m/Y" }} - {{ solicitud.hora_salida|time:"H:i" }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start Trip Form -->
+        <div class="card">
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+
+                    <div class="form-group mb-20">
+                        <label for="{{ form.kilometraje.id_for_label }}" class="form-label">Kilometraje Actual <span
+                                style="color: var(--danger);">*</span></label>
+                        <div class="input-group">
+                            {{ form.kilometraje }}
+                            <span class="input-group-text">Km</span>
+                        </div>
+                        <small style="color: var(--text-secondary);">Ingresa el valor exacto del tablero.</small>
+                    </div>
+
+
+
+                    <div class="form-group mb-30">
+                        <label class="form-label">Evidencia del Tablero</label>
+                        <div
+                            style="border: 2px dashed var(--border-color); padding: 20px; border-radius: 8px; text-align: center; background: var(--color-bg-light);">
+                            <button type="button" id="btn-simular-foto" onclick="simularSubida()"
+                                class="btn btn-outline-primary mb-10">
+                                <i class="fas fa-camera"></i> Tomar Foto
+                            </button>
+                            <div id="msg-foto"
+                                style="display: none; align-items: center; justify-content: center; gap: 5px; color: var(--success); font-weight: 500;">
+                                <i class="fas fa-check-circle"></i> Imagen cargada correctamente
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block btn-lg">
+                        Confirmar y Comenzar Viaje
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function simularSubida() {
+        document.getElementById('msg-foto').style.display = 'flex';
+        var btn = document.getElementById('btn-simular-foto');
+        btn.innerHTML = '<i class="fas fa-sync"></i> Recapturar';
+        btn.classList.remove('btn-outline-primary');
+        btn.classList.add('btn-ghost');
+    }
+</script>
+
+<style>
+    .input-group {
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .input-group input {
+        border: none;
+        flex: 1;
+        padding: 10px;
+    }
+
+    .input-group-text {
+        background: var(--color-bg-light);
+        padding: 10px 15px;
+        border-left: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        font-weight: 600;
+    }
+</style>
+{% endblock %}

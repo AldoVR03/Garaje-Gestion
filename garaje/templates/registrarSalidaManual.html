@@ -1,0 +1,70 @@
+{% extends 'base_guardia.html' %}
+
+{% block title %}Registrar Salida Manual{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Registrar Salida Manual</h1>
+    <a href="{% url 'garaje:homeGuardia' %}" style="color: #666; text-decoration: none;">← Volver al Panel</a>
+</div>
+
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group mb-20">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Vehículo</label>
+                <select name="vehiculo_id" class="form-control" required>
+                    <option value="">-- Seleccione Vehículo --</option>
+                    {% for vehiculo in vehiculos_disponibles %}
+                    <option value="{{ vehiculo.id }}">
+                        {{ vehiculo.patente }} - {{ vehiculo.marca }} {{ vehiculo.modelo }} ({{ vehiculo.departamento }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group mb-20">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Conductor</label>
+                <select name="conductor_id" class="form-control" required>
+                    <option value="">-- Seleccione Conductor --</option>
+                    {% for usuario in usuarios %}
+                    <option value="{{ usuario.id }}">{{ usuario.nombre }} ({{ usuario.area|default:"Sin Área" }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group mb-20">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Kilometraje Actual</label>
+                <input type="number" name="kilometraje" class="form-control" required min="0">
+            </div>
+
+
+
+            <div class="form-group mb-20">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold;">Destino / Razón (Opcional)</label>
+                <input type="text" name="destino" class="form-control" placeholder="Ej: Ronda preventiva sector norte">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px;">
+                Registrar Salida
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    .mb-20 {
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}

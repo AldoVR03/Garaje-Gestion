@@ -1,0 +1,70 @@
+{% extends 'base_representante.html' %}
+
+{% block title %}Gestionar Solicitudes de Área{% endblock %}
+
+{% block page_title %}Solicitudes de {{ usuario.area }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h3>Solicitudes Pendientes de Aprobación</h3>
+            </div>
+            <div class="card-body">
+                {% if solicitudes %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Funcionario</th>
+                                <th>Vehículo</th>
+                                <th>Fecha/Hora</th>
+                                <th>Destino</th>
+
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for solicitud in solicitudes %}
+                            <tr>
+                                <td>{{ solicitud.usuario_solicita.nombre }}</td>
+                                <td>{{ solicitud.vehiculo_solicita.patente }}<br>
+                                    <small>
+                                        {{ solicitud.vehiculo_solicita.marca }}
+                                        {{ solicitud.vehiculo_solicita.modelo }}
+                                    </small>
+                                </td>
+                                <td>{{ solicitud.fecha }}<br>{{ solicitud.hora_salida }} - {{ solicitud.hora_llegada }}
+                                </td>
+                                <td>{{ solicitud.destino }}</td>
+
+                                <td>
+                                    <form method="post" class="d-flex gap-2">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="solicitud_id" value="{{ solicitud.id }}">
+                                        <button type="submit" name="accion" value="aprobar"
+                                            class="btn btn-success btn-sm">
+                                            Aprobar
+                                        </button>
+                                        <button type="submit" name="accion" value="rechazar"
+                                            class="btn btn-danger btn-sm">
+                                            Rechazar
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    No hay solicitudes pendientes para tu área ({{ usuario.area }}).
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

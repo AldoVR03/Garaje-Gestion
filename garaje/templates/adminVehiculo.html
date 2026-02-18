@@ -1,105 +1,262 @@
 {% extends 'base_admin.html' %}
-
 {% load static %}
 
-{% block title %}Gestión de Vehículos{% endblock %}
+{% block title %}Gestión de Vehículos - Admin{% endblock %}
+{% block page_title %}Flota de Vehículos{% endblock %}
 
 {% block content %}
-<h2>Gestión de Vehículos</h2>
+<div class="d-flex justify-between align-center" style="margin-bottom: 2rem;">
+    <div>
+        <p style="color: var(--text-secondary); margin: 0;">Administra el inventario y disponibilidad</p>
+    </div>
+    <button onclick="openModal()" class="btn btn-success" style="box-shadow: var(--shadow-md);">
+        <i class="fas fa-plus"></i> Agregar Vehículo
+    </button>
+</div>
 
-<!-- Trigger Button -->
-<button id="abrirModal" class="boton-menu" style="width: auto; float: right; margin-bottom: 20px;">Agregar
-    Vehículo</button>
-
-<!-- The Modal -->
-<div id="miModal" class="modal">
+<!-- MODAL -->
+<div id="vehicleModal" class="modal-overlay" style="display: none;">
     <div class="modal-content">
-        <span class="close">&times;</span>
-        <form action="" method="post">
-            {% csrf_token %}
-            {{ form.as_p }}
-            <button type="submit" class="boton-menu">Agregar Vehículo</button>
-        </form>
+        <div class="modal-header">
+            <h3>Nuevo Vehículo</h3>
+            <button onclick="closeModal()" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form method="post">
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="form-group">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <div style="color: red; font-size: 0.85em; margin-top: 5px;">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+
+                <div class="form-actions">
+                    <button type="button" onclick="closeModal()" class="btn btn-ghost">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Vehículo</button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
-<!-- Table -->
-<table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
-    <thead>
-        <tr style="background-color: #003DA6; color: white;">
-            <th style="padding: 10px; border: 1px solid #ddd;">Patente</th>
-            <th style="padding: 10px; border: 1px solid #ddd;">Estado</th>
-            <th style="padding: 10px; border: 1px solid #ddd;">Propietario</th>
-            <th style="padding: 10px; border: 1px solid #ddd;"></th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for vehiculo in vehiculos %}
-        <tr>
-            <td style="padding: 8px; border: 1px solid #ddd;">{{ vehiculo.patente }}</td>
-            <td style="padding: 8px; border: 1px solid #ddd;">
+<style>
+    /* Modal Styles */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(2px);
+    }
+
+    .modal-content {
+        background: white;
+        padding: 0;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 600px;
+        /* Slightly wider for potential 2-column if needed, but keeping simple for now */
+        max-height: 90vh;
+        /* Scrollable if too long */
+        overflow-y: auto;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        animation: slideIn 0.3s ease;
+    }
+
+    .modal-header {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 1;
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        color: var(--color-blue-inst);
+    }
+
+    .close-btn {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: var(--text-secondary);
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+        color: var(--text-main);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-family: inherit;
+        box-sizing: border-box;
+    }
+
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 2rem;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
+
+<script>
+    function openModal() {
+        document.getElementById('vehicleModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('vehicleModal').style.display = 'none';
+    }
+
+    // Close on click outside
+    window.onclick = function (event) {
+        var modal = document.getElementById('vehicleModal');
+        if (event.target == modal) {
+            closeModal();
+        }
+    }
+</script>
+
+<!-- Fleet Grid -->
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));">
+    {% for vehiculo in vehiculos %}
+    <div class="card" style="margin-bottom: 0;">
+        <!-- Status Indicator line -->
+        <div
+            style="height: 6px; width: 100%; background-color: {% if vehiculo.estado == 'DISPONIBLE' %}var(--color-teal){% elif vehiculo.estado == 'EN_USO' %}var(--color-blue-process){% elif vehiculo.estado == 'FALTA_DOCUMENTACION' %}var(--color-orange){% else %}var(--color-red){% endif %};">
+        </div>
+
+        <div class="card-body">
+            <div class="d-flex justify-between align-center" style="margin-bottom: 15px;">
+                <!-- Patente Badge -->
+                <div
+                    style="background: #e2e8f0; padding: 4px 10px; border-radius: 6px; font-weight: 700; color: var(--color-black-text); letter-spacing: 1px; font-size: 0.9rem;">
+                    {{ vehiculo.patente }}
+                </div>
+
+                <!-- Interactive Status Tag -->
+                {% if vehiculo.estado == 'EN_USO' %}
+                <span class="badge badge-info"
+                    style="cursor: not-allowed; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-car-side"></i> En Uso
+                </span>
+                {% elif vehiculo.estado == 'FALTA_DOCUMENTACION' %}
                 <form action="{% url 'garaje:cambiar_estado_vehiculo' vehiculo.id %}" method="post"
                     style="display:inline;">
                     {% csrf_token %}
-                    <button type="submit"
-                        class="btn-estado {% if vehiculo.estado == 'DISPONIBLE' %}btn-disponible{% else %}btn-no-disponible{% endif %}">
-                        {{ vehiculo.get_estado_display }}
+                    <button type="submit" style="border: none; background: none; padding: 0; cursor: pointer;"
+                        title="Click para verificar documentos">
+                        <span class="badge badge-warning"
+                            style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                            <i class="fas fa-exclamation-triangle"></i> Falta Documentación
+                        </span>
                     </button>
                 </form>
-            </td>
-            <td style="padding: 8px; border: 1px solid #ddd;">{{ vehiculo.propietario }}</td>
-            <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">
-                <a href="{% url 'garaje:subir_documentos' vehiculo.id %}"
-                    style="background-color: #FFB259; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Docs</a>
-                <a href="{% url 'garaje:editar_vehiculo' vehiculo.id %}"
-                    style="background-color: #00AFAA; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px; margin-right: 5px;">Ver/Editar</a>
-                <a href="{% url 'garaje:eliminar_vehiculo' vehiculo.id %}"
-                    style="background-color: #E1251B; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 14px;">Eliminar</a>
-            </td>
-        </tr>
-        {% empty %}
-        <tr>
-            <td colspan="6" style="text-align: center; padding: 10px;">No hay vehículos registrados.</td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+                {% else %}
+                <form action="{% url 'garaje:cambiar_estado_vehiculo' vehiculo.id %}" method="post"
+                    style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" style="border: none; background: none; padding: 0; cursor: pointer;">
+                        <span
+                            class="badge {% if vehiculo.estado == 'DISPONIBLE' %}badge-success{% else %}badge-danger{% endif %}"
+                            style="display: flex; align-items: center; gap: 6px;">
+                            <i
+                                class="fas {% if vehiculo.estado == 'DISPONIBLE' %}fa-check{% else %}fa-ban{% endif %}"></i>
+                            {{ vehiculo.get_estado_display }}
+                        </span>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <h3 style="color: var(--color-blue-inst); font-size: 1.3rem; margin-bottom: 8px;">
+                Modelo: {{ vehiculo.modelo }}
+            </h3>
+            <p style="color: var(--color-gray-text); display: flex; align-items: center; gap: 8px; font-size: 0.95rem;">
+                <i class="fas fa-building"></i> {{ vehiculo.departamento }}
+            </p>
+            <p style="color: var(--color-gray-text); display: flex; align-items: center; gap: 8px; font-size: 0.95rem;">
+                <i class="fas fa-user-circle"></i> {{ vehiculo.propietario }}
+            </p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="card-footer"
+            style="padding: 1rem; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+            <a href="{% url 'garaje:subir_documentos' vehiculo.id %}" class="btn-ghost btn-sm"
+                style="color: var(--color-orange);">
+                <i class="fas fa-file-alt"></i> Docs
+            </a>
+            <div class="d-flex" style="gap: 10px;">
+                <a href="{% url 'garaje:editar_vehiculo' vehiculo.id %}" class="btn-ghost btn-sm"
+                    style="color: var(--color-blue-process);" title="Editar">
+                    <i class="fas fa-edit"></i>
+                </a>
+                <a href="{% url 'garaje:eliminar_vehiculo' vehiculo.id %}" class="btn-ghost btn-sm"
+                    style="color: var(--color-red);" title="Eliminar">
+                    <i class="fas fa-trash-alt"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div style="grid-column: 1 / -1; text-align: center; padding: 4rem; background: white; border-radius: 12px;">
+        <i class="fas fa-car" style="font-size: 3rem; color: var(--color-gray-medium); margin-bottom: 1rem;"></i>
+        <h3 style="color: var(--color-gray-text);">No hay vehículos en la flota</h3>
+        <p style="color: var(--text-secondary);">Utiliza el botón superior para agregar el primer vehículo.</p>
+    </div>
+    {% endfor %}
+</div>
 
 <script>
-    // Get the modal
-    var modal = document.getElementById("miModal");
-
-    // Get the button that opens the modal
-    var btn = document.getElementById("abrirModal");
-
-    // Get the <span> element that closes the modal
-    var span = document.getElementsByClassName("close")[0];
-
-    // When the user clicks the button, open the modal 
-    btn.onclick = function () {
-        modal.style.display = "block";
-    }
-
-    // When the user clicks on <span> (x), close the modal
-    span.onclick = function () {
-        modal.style.display = "none";
-    }
-
-    // When the user clicks anywhere outside of the modal, close it
-    window.onclick = function (event) {
-        if (event.target == modal) {
-            modal.style.display = "none";
-        }
-    }
-
-    // Auto-uppercase patente input
     document.addEventListener('DOMContentLoaded', function () {
-        const patenteInput = document.getElementById('id_patente');
-        if (patenteInput) {
-            patenteInput.addEventListener('input', function (e) {
-                e.target.value = e.target.value.toUpperCase();
-            });
-        }
+        // Keep UPPERCASE logic if form is present (it is not here anymore, but good to keep if creating creates a form here later)
     });
 </script>
 {% endblock %}

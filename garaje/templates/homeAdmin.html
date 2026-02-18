@@ -1,67 +1,72 @@
 {% extends 'base_admin.html' %}
 
 {% block title %}Inicio - Admin{% endblock %}
+{% block page_title %}Dashboard General{% endblock %}
 
 {% block content %}
-<h1>Bienvenido, Administrador</h1>
 
-<div class="dashboard-stats" style="margin-top: 20px;">
-    <h2>Estadísticas Generales</h2>
-
-    <div style="display: flex; gap: 20px; flex-wrap: wrap;">
-        <!-- Card: Mayor Consumo -->
-        <div
-            style="flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
-            <h3 style="margin-top: 0; color: #555;">Mayor Consumo de Combustible</h3>
-            {% if max_consumo %}
-            <p style="font-size: 1.2em; font-weight: bold; color: #d9534f;">{{ max_consumo.vehiculo__patente }}</p>
-            <p>Total: {{ max_consumo.total_litros }} Litros</p>
-            {% else %}
-            <p>Sin datos registrados.</p>
-            {% endif %}
-        </div>
-
-        <!-- Card: Mayor Mantenimiento -->
-        <div
-            style="flex: 1; min-width: 250px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
-            <h3 style="margin-top: 0; color: #555;">Más Mantenimientos</h3>
-            {% if max_mantencion %}
-            <p style="font-size: 1.2em; font-weight: bold; color: #0275d8;">{{ max_mantencion.vehiculo__patente }}</p>
-            <p>Total: {{ max_mantencion.total_mantenciones }} eventos</p>
-            {% else %}
-            <p>Sin mantenimientos registrados.</p>
-            {% endif %}
-        </div>
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <!-- Mantenimientos -->
+    <div class="stat-card teal">
+        <div class="stat-label">Más Mantenciones</div>
+        {% if max_mantencion %}
+        <div class="stat-value">{{ max_mantencion.total_mantenciones }}</div>
+        <p class="text-secondary mb-0">{{ max_mantencion.vehiculo__patente }}</p>
+        {% else %}
+        <div class="stat-value">-</div>
+        <p class="text-secondary">Sin datos</p>
+        {% endif %}
     </div>
 
-    <!-- Section: Vehiculos No Disponibles > 1 Semana -->
-    <div
-        style="margin-top: 20px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
-        <h3 style="margin-top: 0; color: #555;">Vehículos No Disponibles (> 1 Semana)</h3>
+    <!-- Vehiculos Disponibles (Placeholder/Example) -->
+    <div class="stat-card orange-light">
+        <div class="stat-label">Vehículos Activos</div>
+        <div class="stat-value">--</div> <!-- Add dynamic data if available later -->
+        <p class="text-secondary">En flota</p>
+    </div>
+</div>
+
+<!-- Vehiculos No Disponibles Section -->
+<div class="card">
+    <div class="card-header">
+        <h3>Vehículos No Disponibles (> 1 Semana)</h3>
+    </div>
+    <div class="card-body">
         {% if vehiculos_no_disponibles %}
-        <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-            <thead>
-                <tr style="background: #f9f9f9;">
-                    <th style="padding: 8px; border: 1px solid #ddd;">Patente</th>
-                    <th style="padding: 8px; border: 1px solid #ddd;">Propietario</th>
-                    <th style="padding: 8px; border: 1px solid #ddd;">Fecha Cambio Estado</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for v in vehiculos_no_disponibles %}
-                <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ v.patente }}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ v.propietario }}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">{{ v.fecha_cambio_estado|date:"d/m/Y H:i" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Patente</th>
+                        <th>Propietario</th>
+                        <th>Fecha Cambio Estado</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vehiculos_no_disponibles %}
+                    <tr>
+                        <td><strong>{{ v.patente }}</strong></td>
+                        <td>{{ v.propietario }}</td>
+                        <td>{{ v.fecha_cambio_estado|date:"d/m/Y H:i" }}</td>
+                        <td><span class="badge badge-danger">No Disponible</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
-        <p style="color: green;">No hay vehículos con larga indisponibilidad.</p>
+        <div style="text-align: center; padding: 2rem;">
+            <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--color-teal); margin-bottom: 1rem;"></i>
+            <p style="color: var(--color-gray-text);">Excelente, no hay vehículos con larga indisponibilidad.</p>
+        </div>
         {% endif %}
     </div>
 </div>
 
-<p style="margin-top: 20px;">Selecciona una opción del menú lateral para comenzar.</p>
+<div class="text-center mt-3" style="color: var(--color-gray-text);">
+    Selecciona una opción del menú lateral para comenzar.
+</div>
+
 {% endblock %}

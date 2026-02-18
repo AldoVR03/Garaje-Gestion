@@ -1,0 +1,80 @@
+{% extends 'base_representante.html' %}
+
+{% block title %}Nueva Solicitud - Representante{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Nueva Solicitud de Vehículo</h1>
+    <a href="{% url 'garaje:homeRepresentante' %}" style="color: #666; text-decoration: none; font-size: 14px;">←
+        Volver</a>
+</div>
+
+<div class="card" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Vehículo</label>
+                {{ form.vehiculo_solicita }}
+                {% if form.vehiculo_solicita.errors %}
+                <div style="color: red; font-size: 12px; margin-top: 5px;">{{ form.vehiculo_solicita.errors }}</div>
+                {% endif %}
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Fecha</label>
+                    {{ form.fecha }}
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Hora
+                        Salida</label>
+                    {{ form.hora_salida }}
+                </div>
+                <div>
+                    <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Hora
+                        Llegada</label>
+                    {{ form.hora_llegada }}
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Destino</label>
+                {{ form.destino }}
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: bold; color: #333;">Tarea /
+                    Actividad</label>
+                {{ form.tarea }}
+            </div>
+
+
+
+            <div style="text-align: right;">
+                <a href="{% url 'garaje:homeRepresentante' %}"
+                    style="margin-right: 15px; color: #666; text-decoration: none;">Cancelar</a>
+                <button type="submit" class="btn-primary" style="padding: 12px 30px; font-size: 16px;">Enviar
+                    Solicitud</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+        font-family: inherit;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+        font-family: inherit;
+    }
+</style>
+{% endblock %}

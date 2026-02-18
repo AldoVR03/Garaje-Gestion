@@ -1,0 +1,63 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Nuevo Vehículo{% endblock %}
+
+{% block content %}
+<style>
+    .back-arrow {
+        position: absolute;
+        top: 20px;
+        left: 280px;
+        font-size: 24px;
+        color: #00AFAA;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-weight: bold;
+        transition: color 0.3s ease;
+    }
+
+    .back-arrow:hover {
+        color: #008f7a;
+    }
+
+    .edit-form p {
+        margin-bottom: 15px;
+    }
+
+    .edit-form label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+    }
+
+    .edit-form input,
+    .edit-form select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+</style>
+
+<!-- Optional Back Arrow if they want to return manually, though usually window closes -->
+<!-- <a href="{% url 'garaje:admin_vehiculos' %}" class="back-arrow">←</a> -->
+
+<div style="max-width: 600px; margin: 40px auto 0;">
+    <h2>Agregar Nuevo Vehículo</h2>
+    <form method="post"
+        style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+        {% csrf_token %}
+
+        <div class="edit-form">
+            {{ form.as_p }}
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Guardar Vehículo</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

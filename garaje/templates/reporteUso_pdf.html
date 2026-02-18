@@ -1,0 +1,108 @@
+<!DOCTYPE HTML>
+<html>
+
+<head>
+    <style>
+        @page {
+            size: letter landscape;
+            margin: 2cm;
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            font-size: 10pt;
+        }
+
+        h1 {
+            color: #0082CA;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th {
+            background-color: #f0f0f0;
+            color: #333;
+            font-weight: bold;
+            padding: 8px;
+            border-bottom: 1px solid #999;
+            text-align: left;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            color: #555;
+        }
+
+        .stats {
+            margin-bottom: 20px;
+            font-size: 12pt;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 8pt;
+            color: #aaa;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Reporte de Uso de Vehículos</h1>
+
+    <div class="stats">
+        <strong>Total Viajes:</strong> {{ total_viajes }}<br />
+        {% if most_used %}
+        <strong>Vehículo Más Usado:</strong> {{ most_used.vehiculo_solicita__patente }} ({{ most_used.count }} viajes)
+        {% endif %}
+    </div>
+
+    <!-- Filters Applied Summary if needed -->
+    <div style="margin-bottom: 15px; color: #666;">
+        Filtros:
+        {% for key, value in filtros.items %}
+        {% if value and value != 'all' %}{{ key|capfirst }}: {{ value }} {% endif %}
+        {% endfor %}
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Fecha</th>
+                <th>Vehículo</th>
+                <th>Area</th>
+                <th>Solicitante</th>
+                <th>Destino</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in solicitudes %}
+            <tr>
+                <td>{{ s.id }}</td>
+                <td>{{ s.fecha|date:"d/m/Y" }}<br />{{ s.hora_salida|time:"H:i" }}</td>
+                <td>{{ s.vehiculo_solicita.patente }}<br /><small>{{ s.vehiculo_solicita.marca }}</small></td>
+                <td>{{ s.vehiculo_solicita.departamento }}</td>
+                <td>{{ s.usuario_solicita.nombre }}</td>
+                <td>{{ s.destino }}</td>
+                <td>{{ s.get_estado_display }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="footer">
+        Generado el {% now "d/m/Y H:i" %}
+    </div>
+</body>
+
+</html>

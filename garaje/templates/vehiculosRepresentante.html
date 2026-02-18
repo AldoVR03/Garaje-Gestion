@@ -1,0 +1,67 @@
+{% extends 'base_representante.html' %}
+
+{% block title %}Vehículos Disponibles - Representante{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-between align-center" style="margin-bottom: 2rem;">
+    <div>
+        <h1>Vehículos Disponibles</h1>
+        <p style="color: var(--text-secondary); margin-top: -10px;">Consulta el estado de la flota</p>
+    </div>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+    {% for item in vehiculos_info %}
+    <div class="card" style="margin-bottom: 0;">
+        <div
+            style="height: 6px; width: 100%; background-color: {% if item.vehiculo.estado == 'DISPONIBLE' %}var(--color-teal){% elif item.vehiculo.estado == 'EN_USO' %}var(--color-blue-process){% else %}var(--color-red){% endif %};">
+        </div>
+
+        <div class="card-body">
+            <div class="d-flex justify-between align-center" style="margin-bottom: 15px;">
+                <div
+                    style="background: #e2e8f0; padding: 4px 10px; border-radius: 6px; font-weight: 700; color: var(--color-black-text);">
+                    Patente: {{ item.vehiculo.patente }}
+                </div>
+
+                <span
+                    class="badge {% if item.vehiculo.estado == 'DISPONIBLE' %}badge-success{% elif item.vehiculo.estado == 'EN_USO' %}badge-info{% else %}badge-danger{% endif %}">
+                    {{ item.vehiculo.get_estado_display }}
+                </span>
+            </div>
+
+            <h3 style="color: var(--color-blue-inst); font-size: 1.2rem; margin-bottom: 5px;">
+                Marca: {{ item.vehiculo.marca }}
+            </h3>
+            <h3 style="color: var(--color-blue-inst); font-size: 1.2rem; margin-bottom: 5px;">
+                Modelo: {{ item.vehiculo.modelo }}
+            </h3>
+            <h3 style="color: var(--color-blue-inst); font-size: 1.2rem; margin-bottom: 5px;">
+                Color: {{ item.vehiculo.color }}
+            </h3>
+
+            {% if item.vehiculo.estado == 'EN_USO' %}
+            <div style="background-color: var(--bg-light); border-radius: 8px; font-size: 0.9em;">
+                <h3 style="color: var(--color-blue-inst); font-size: 1.2rem; margin-bottom: 5px;">
+                    En uso por: {{ item.usuario_uso.nombre }}
+                </h3>
+                <div style="font-weight: 500; color: var(--color-blue-inst);">
+                </div>
+                {% endif %}
+
+                {% if item.vehiculo.estado == 'DISPONIBLE' %}
+                <a href="{% url 'garaje:crear_solicitud' %}?vehiculo_id={{ item.vehiculo.id }}"
+                    class="btn btn-primary btn-sm"
+                    style="width: 100%; text-align: center; margin-top: 15px; display: block;">
+                    Solicitar este vehículo
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <div style="grid-column: 1 / -1; text-align: center; padding: 4rem;">
+            <p>No hay vehículos registrados en el sistema.</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endblock %}

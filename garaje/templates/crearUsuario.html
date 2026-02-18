@@ -1,0 +1,74 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Nuevo Usuario{% endblock %}
+{% block page_title %}Agregar Nuevo Usuario{% endblock %}
+
+{% block content %}
+<style>
+    .edit-form p {
+        margin-bottom: 15px;
+    }
+
+    .edit-form label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+        color: var(--color-black-text);
+    }
+
+    .edit-form input,
+    .edit-form select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    .edit-form input:focus,
+    .edit-form select:focus {
+        border-color: var(--color-blue-process);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(0, 130, 202, 0.2);
+    }
+</style>
+
+<div style="max-width: 600px; margin: 40px auto 0;">
+    <div class="card">
+        <div class="card-header">
+            <h3>Datos del Usuario</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" class="edit-form">
+                {% csrf_token %}
+                {{ form.as_p }}
+
+                <div style="margin-top: 25px;">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-save me-2"></i> Crear Usuario
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // RUT auto-formatting (same as before)
+    document.addEventListener('DOMContentLoaded', function () {
+        const rutInput = document.getElementById('id_rut');
+        if (rutInput) {
+            rutInput.addEventListener('input', function (e) {
+                let value = e.target.value.replace(/\./g, '').replace(/-/g, '');
+                if (value.length > 1) {
+                    const verificador = value.slice(-1);
+                    let numero = value.slice(0, -1);
+                    // Add dots
+                    numero = numero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                    e.target.value = numero + '-' + verificador;
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

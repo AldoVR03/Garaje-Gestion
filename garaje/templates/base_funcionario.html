@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 
@@ -5,51 +6,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Gestión Garaje - Funcionario{% endblock %}</title>
-    {% load static %}
     <link rel="stylesheet" href="{% static 'style.css' %}">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Roboto', sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f7f6;
-        }
-    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 
 <body>
-    <div class="container">
-        <aside class="sidebar-l">
-            <div style="text-align: center; margin-bottom: 20px; color: white;">
-                <h2 style="margin: 0; color: white;">GARAJE</h2>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-brand">GARAJE</h2>
                 {% if usuario %}
-                <p style="margin: 5px 0 0; font-size: 0.9em;">Hola, {{ usuario.nombre }}</p>
+                <p class="sidebar-role">Hola, {{ usuario.nombre }}</p>
+                {% else %}
+                <p class="sidebar-role">Funcionario</p>
                 {% endif %}
             </div>
 
-            <a href="{% url 'garaje:homeFuncionario' %}" class="boton-menu">
-                <p class="boton-menu-cont">Mis Solicitudes</p>
-            </a>
-            <a href="{% url 'garaje:vehiculos_funcionario' %}" class="boton-menu">
-                <p class="boton-menu-cont">Vehículos</p>
-            </a>
-            <a href="{% url 'garaje:crear_solicitud' %}" class="boton-menu">
-                <p class="boton-menu-cont">Nueva Solicitud</p>
-            </a>
+            <nav class="sidebar-nav">
+                <a href="{% url 'garaje:homeFuncionario' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'homeFuncionario' %}active{% endif %}">
+                    <i class="fas fa-list-alt me-2"></i> Mis Solicitudes
+                </a>
+                <a href="{% url 'garaje:vehiculos_funcionario' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'vehiculos_funcionario' %}active{% endif %}">
+                    <i class="fas fa-car me-2"></i> Vehículos Disp.
+                </a>
+                <a href="{% url 'garaje:crear_solicitud' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'crear_solicitud' %}active{% endif %}">
+                    <i class="fas fa-plus-circle me-2"></i> Nueva Solicitud
+                </a>
 
-            <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2);">
-                <a href="{% url 'garaje:inicio' %}" class="boton-menu" style="background-color: #E1251B; color: white;">
-                    <p class="boton-menu-cont">Cerrar Sesión</p>
+                {% if usuario.rol == 'Funcionario-representante' %}
+                <a href="{% url 'garaje:gestionar_solicitudes_area' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'gestionar_solicitudes_area' %}active{% endif %}">
+                    <i class="fas fa-tasks me-2"></i> Gestionar Solicitudes
+                </a>
+                {% endif %}
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
+                    <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
                 </a>
             </div>
         </aside>
 
-        <main>
-            {% block content %}{% endblock %}
-        </main>
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>{% block page_title %}Panel Funcionario{% endblock %}</h1>
+                </div>
+            </header>
 
-        <footer><span class="lblPreview">Footer</span></footer>
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
     </div>
 </body>
 
