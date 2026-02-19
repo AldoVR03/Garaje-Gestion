@@ -5,8 +5,7 @@
             "use": "@vercel/python",
             "config": {
                 "maxLambdaSize": "15mb",
-                "runtime": "python3.12",
-                "installCommand": "yum install -y cairo-devel pango-devel libffi-devel && pip install -r requirements.txt"
+                "runtime": "python3.12"
             }
         },
         {
