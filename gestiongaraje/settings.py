@@ -156,28 +156,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles_build' / 'static' # Configured for Vercel
 
-# Mock Storage for Vercel (Read-only filesystem)
-from django.core.files.storage import Storage
-
-class MockFileSystemStorage(Storage):
-    def _open(self, name, mode='rb'):
-        return None
-
-    def _save(self, name, content):
-        # Simulate clean filename return without saving
-        return name
-
-    def exists(self, name):
-        return False
-
-    def url(self, name):
-        return f"/media/{name}"
-
 if 'DATABASE_URL' in os.environ:
     # Use Mock Storage in Production to avoid 500 errors
     STORAGES = {
         "default": {
-            "BACKEND": "gestiongaraje.settings.MockFileSystemStorage",
+            "BACKEND": "gestiongaraje.storage.MockFileSystemStorage",
         },
         "staticfiles": {
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
