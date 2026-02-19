@@ -39,7 +39,7 @@ class Vehiculo(models.Model):
         ('EN_USO', 'En Uso'),
         ('FALTA_DOCUMENTACION', 'Falta de Documentación'),
     ]
-    estado = models.CharField(max_length=20, choices=estado_choices, default='DISPONIBLE')
+    estado = models.CharField(max_length=20, choices=estado_choices, default='FALTA_DOCUMENTACION')
     fecha_cambio_estado = models.DateTimeField(auto_now_add=True, null=True, blank=True)
 
     def check_documentacion(self):
