@@ -565,9 +565,9 @@ def gestionar_solicitud(request, id):
 
 from django.db.models import Q
 
-from django.template.loader import get_template
+
 from django.http import HttpResponse
-from xhtml2pdf import pisa
+
 
 def _get_reporte_uso_context(request):
     # 1. Base Query: All "Used" requests (Not Pending, Not Rejected)
@@ -647,20 +647,128 @@ def reporte_uso(request):
     context = _get_reporte_uso_context(request)
     return render(request, 'reporteUso.html', context)
 
+from fpdf import FPDF
+
 def reporte_uso_pdf(request):
     context = _get_reporte_uso_context(request)
-    template_path = 'reporteUso_pdf.html'
-    response = HttpResponse(content_type='application/pdf')
-    response['Content-Disposition'] = 'attachment; filename="reporte_uso.pdf"'
-    template = get_template(template_path)
-    html = template.render(context)
     
-    # Create a PDF
-    pisa_status = pisa.CreatePDF(
-       html, dest=response)
-       
-    if pisa_status.err:
-       return HttpResponse('We had some errors <pre>' + html + '</pre>')
+    # Extract data from context
+    solicitudes = context.get('solicitudes')
+    vehiculos_stats = context.get('vehiculos_stats')
+    total_viajes = context.get('total_viajes')
+    most_used = context.get('most_used')
+    filtros = context.get('filtros', {})
+
+    # Create PDF
+    class PDF(FPDF):
+        def header(self):
+            # Logo (optional, if you have one static file path correct)
+            # self.image('logo.png', 10, 8, 33)
+            self.set_font('helvetica', 'B', 15)
+            self.cell(0, 10, 'Reporte de Uso de Vehículos', border=False, new_x="LMARGIN", new_y="NEXT", align='C')
+            self.ln(5)
+
+        def footer(self):
+            self.set_y(-15)
+            self.set_font('helvetica', 'I', 8)
+            self.cell(0, 10, f'Página {self.page_no()}/{{nb}}', align='C')
+
+    pdf = PDF()
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.set_font('helvetica', '', 12)
+
+    # 1. Filtros Aplicados
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Filtros Aplicados:', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    if filtros:
+        for key, value in filtros.items():
+            pdf.cell(0, 6, f"{key.capitalize()}: {value}", new_x="LMARGIN", new_y="NEXT")
+    else:
+        pdf.cell(0, 6, "Ninguno (Mostrando todo)", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+
+    # 2. Resumen Estadístico
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Resumen Estadístico', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    pdf.cell(0, 6, f"Total de Viajes: {total_viajes}", new_x="LMARGIN", new_y="NEXT")
+    
+    if most_used:
+        vehiculo_str = f"{most_used['vehiculo_solicita__marca']} {most_used['vehiculo_solicita__modelo']} ({most_used['vehiculo_solicita__patente']})"
+        pdf.cell(0, 6, f"Vehículo Más Utilizado: {vehiculo_str} ({most_used['count']} viajes)", new_x="LMARGIN", new_y="NEXT")
+    
+    pdf.ln(5)
+
+    # 3. Detalles por Vehículo (Table)
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Detalle por Vehículo', new_x="LMARGIN", new_y="NEXT")
+    
+    # Table Header
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.set_fill_color(200, 220, 255)
+    pdf.cell(40, 7, 'Patente', border=1, fill=True)
+    pdf.cell(60, 7, 'Vehículo', border=1, fill=True)
+    pdf.cell(30, 7, 'Viajes', border=1, fill=True)
+    pdf.cell(40, 7, 'Distancia (km)', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    
+    # Table Body
+    pdf.set_font('helvetica', '', 10)
+    for v in vehiculos_stats:
+        if v.num_viajes > 0:
+            pdf.cell(40, 7, str(v.patente), border=1)
+            pdf.cell(60, 7, f"{v.marca} {v.modelo}", border=1)
+            pdf.cell(30, 7, str(v.num_viajes), border=1)
+            distancia = v.distancia_total if v.distancia_total else 0
+            pdf.cell(40, 7, f"{distancia} km", border=1, new_x="LMARGIN", new_y="NEXT")
+    
+    pdf.ln(10)
+
+    # 4. Listado de Solicitudes (Table)
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Listado de Solicitudes', new_x="LMARGIN", new_y="NEXT")
+
+    # Table Header
+    pdf.set_font('helvetica', 'B', 9)
+    pdf.set_fill_color(200, 220, 255)
+    
+    # Widths
+    w_id = 15
+    w_fecha = 25
+    w_solicitante = 45
+    w_vehiculo = 45
+    w_km = 30
+    w_estado = 30
+    
+    pdf.cell(w_id, 7, 'ID', border=1, fill=True)
+    pdf.cell(w_fecha, 7, 'Fecha', border=1, fill=True)
+    pdf.cell(w_solicitante, 7, 'Solicitante', border=1, fill=True)
+    pdf.cell(w_vehiculo, 7, 'Vehículo', border=1, fill=True)
+    pdf.cell(w_km, 7, 'Km Recorrido', border=1, fill=True)
+    pdf.cell(w_estado, 7, 'Estado', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+
+    pdf.set_font('helvetica', '', 8)
+    for s in solicitudes:
+        pdf.cell(w_id, 7, str(s.id), border=1)
+        pdf.cell(w_fecha, 7, str(s.fecha), border=1)
+        
+        solicitante = f"{s.usuario_solicita.nombre}"[:25] # Truncate if too long
+        pdf.cell(w_solicitante, 7, solicitante, border=1)
+        
+        vehiculo = f"{s.vehiculo_solicita.patente}"
+        pdf.cell(w_vehiculo, 7, vehiculo, border=1)
+        
+        km_diff = 0
+        if s.kilometraje_llegada and s.kilometraje_salida:
+            km_diff = s.kilometraje_llegada - s.kilometraje_salida
+        pdf.cell(w_km, 7, f"{km_diff} km", border=1)
+        
+        pdf.cell(w_estado, 7, str(s.estado), border=1, new_x="LMARGIN", new_y="NEXT")
+
+
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="reporte_uso.pdf"'
     return response
 
 
