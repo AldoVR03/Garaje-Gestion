@@ -59,19 +59,13 @@
                         </td>
                         <td>
                             {% if solicitud.estado == 'APROBADO' %}
-                            <a href="{% url 'garaje:iniciar_viaje' solicitud.id %}" class="btn btn-sm btn-success"
-                                style="color: white; text-decoration: none; padding: 5px 10px; font-size: 0.85em;">
-                                <i class="fas fa-key"></i> Iniciar
-                            </a>
+                            <span style="color: var(--warning); font-size: 0.9em;">Esperando Salida 🕒</span>
                             {% elif solicitud.estado == 'EN_CURSO' %}
-                            <a href="{% url 'garaje:iniciar_viaje' solicitud.id %}" class="btn btn-sm btn-warning"
-                                style="color: #333; text-decoration: none; padding: 5px 10px; font-size: 0.85em;">
-                                <i class="fas fa-flag-checkered"></i> Terminar
-                            </a>
-                            {% elif solicitud.estado == 'POR_VALIDAR_LLEGADA' %}
-                            <span style="color: var(--info); font-size: 0.9em;">Validando... ⏳</span>
+                            <span style="color: var(--info); font-size: 0.9em;">En Viaje 🚗</span>
                             {% elif solicitud.estado == 'FINALIZADO' %}
-                            <span style="color: var(--success); font-size: 0.9em;">Listo ✅</span>
+                            <span style="color: var(--success); font-size: 0.9em;">Completado ✅</span>
+                            {% elif solicitud.estado == 'POR_VALIDAR_LLEGADA' %}
+                            <span style="color: var(--info); font-size: 0.9em;">Esperando Validación Ingreso ⏳</span>
                             {% else %}
                             <span style="color: var(--text-secondary); font-size: 0.9em;">-</span>
                             {% endif %}
