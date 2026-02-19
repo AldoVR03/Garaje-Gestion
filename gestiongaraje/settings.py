@@ -94,10 +94,13 @@ if 'DATABASE_URL' not in os.environ and 'POSTGRES_URL' in os.environ:
 
 if 'DATABASE_URL' in os.environ:
     # Production (Neon/Postgres)
-    DATABASES['default'] = dj_database_url.config(
-        conn_max_age=600,
-        ssl_require=True
-    )
+    DATABASES = {
+        'default': dj_database_url.config(
+            default=os.environ.get('DATABASE_URL'),
+            conn_max_age=600,
+            ssl_require=True
+        )
+    }
 else:
     # Local Development (SQLite)
     DATABASES = {
