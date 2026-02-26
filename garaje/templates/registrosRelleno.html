@@ -1,0 +1,351 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Registros – Admin Relleno{% endblock %}
+{% block page_title %}Registros de Relleno{% endblock %}
+
+{% block content %}
+
+{% if error_msg %}
+<div
+    style="background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; border-radius:8px; padding:0.9rem 1.2rem; margin-bottom:1.25rem;">
+    <i class="fas fa-exclamation-circle me-2"></i>{{ error_msg }}
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════
+     SECCIÓN: Vehículos actualmente en patio
+     ══════════════════════════════════════════════ -->
+{% if vehiculos_en_patio %}
+<div class="card" style="padding:1.5rem; margin-bottom:2rem; border-left:4px solid #1cc88a;">
+    <h2 style="font-size:1.05rem; font-weight:600; margin-bottom:1rem; color:#155724;">
+        <i class="fas fa-map-marker-alt me-2"></i>Vehículos en patio
+        <span style="font-size:0.82rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+            ({{ vehiculos_en_patio|length }})
+        </span>
+    </h2>
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+            <thead>
+                <tr style="background:var(--color-gray-light); text-align:left;">
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);">Patente</th>
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);">Tipo</th>
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);">Ingresó</th>
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);">Empresa entrada
+                    </th>
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);">Pesaje entrada (T)
+                    </th>
+                    <th style="padding:0.55rem 0.8rem; border-bottom:2px solid var(--border-color);"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in vehiculos_en_patio %}
+                <tr style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.55rem 0.8rem; font-weight:700; letter-spacing:0.05em;">
+                        {{ item.vehiculo.patente }}
+                    </td>
+                    <td style="padding:0.55rem 0.8rem; color:var(--color-gray-text);">{{ item.vehiculo.tipo_camion }}
+                    </td>
+                    <td style="padding:0.55rem 0.8rem; white-space:nowrap;">
+                        {{ item.ultimo_registro.fecha_hora|date:"d/m/Y H:i" }}
+                    </td>
+                    <td style="padding:0.55rem 0.8rem;">{{ item.ultimo_registro.empresa.nombre_razon }}</td>
+                    <td style="padding:0.55rem 0.8rem;">{{ item.ultimo_registro.pesaje|floatformat:0 }}</td>
+                    <td style="padding:0.55rem 0.8rem;">
+                        <button onclick="abrirModalSalida({{ item.vehiculo.id }}, '{{ item.vehiculo.patente }}')"
+                            style="background:linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.35rem 0.85rem; font-size:0.82rem; font-weight:600; cursor:pointer; white-space:nowrap;">
+                            <i class="fas fa-arrow-up me-1"></i> Registrar Salida
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════
+     FORMULARIO: Registro manual (Entrada / Salida)
+     ══════════════════════════════════════════════ -->
+<div style="margin-bottom:1.5rem; text-align:right;">
+    <button onclick="toggleFormularioNuevo()" id="btnToggleNuevo" class="btn btn-primary" style="padding:0.6rem 1.5rem; border-radius:30px; font-weight:600; box-shadow:0 4px 15px rgba(231,74,59,0.3);">
+        <i class="fas fa-plus-circle me-2"></i>Añadir Nuevo Registro
+    </button>
+</div>
+
+<div class="card" id="contenedorFormularioNuevo" style="padding:1.5rem; margin-bottom:2rem; display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2 style="font-size:1.1rem; font-weight:600; color:var(--color-blue-inst); margin:0;">
+            <i class="fas fa-plus-circle me-2"></i>Nuevo Registro
+        </h2>
+        <button onclick="toggleFormularioNuevo()" style="background:none; border:none; font-size:1.2rem; color:var(--color-gray-text); cursor:pointer;">
+            &times;
+        </button>
+    </div>
+    <form method="post" novalidate id="formNuevoRegistro">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="registro">
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
+            {% for field in form %}
+            <div>
+                <label
+                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top:1.25rem; text-align:right;">
+            <button type="submit" class="btn btn-primary" style="padding:0.5rem 1.5rem;">
+                <i class="fas fa-save me-2"></i>Guardar Registro
+            </button>
+        </div>
+    </form>
+</div>
+
+
+<!-- ══════════════════════════════════════════════
+     FILTROS Y TABLA: Historial de registros
+     ══════════════════════════════════════════════ -->
+<div class="card" style="padding:1.5rem;">
+    
+    <!-- Header with Filters & PDF Export -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h2 style="font-size:1.1rem; font-weight:600; margin-bottom:0.5rem;">
+                <i class="fas fa-clipboard-list me-2" style="color:#e74a3b;"></i>
+                Listado de Registros
+                <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+                    (últimos {{ registros|length }})
+                </span>
+            </h2>
+            <form method="get" class="d-flex align-items-center gap-2" id="formFiltros">
+                <div>
+                    <label style="font-size:0.75rem; color:var(--color-gray-text); display:block; margin-bottom:0.2rem;">Desde:</label>
+                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default_if_none:'' }}" class="form-control form-control-sm" style="width:auto;">
+                </div>
+                <div>
+                    <label style="font-size:0.75rem; color:var(--color-gray-text); display:block; margin-bottom:0.2rem;">Hasta:</label>
+                    <input type="date" name="fecha_fin" value="{{ fecha_fin|default_if_none:'' }}" class="form-control form-control-sm" style="width:auto;">
+                </div>
+                <div style="margin-top:auto;">
+                    <button type="submit" class="btn btn-sm" style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem;">
+                        <i class="fas fa-filter"></i> Filtrar
+                    </button>
+                    {% if fecha_inicio or fecha_fin %}
+                    <a href="{% url 'garaje:admin_relleno_registros' %}" class="btn btn-sm" style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem;">
+                        Limpiar
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+        
+        <div>
+            <a href="javascript:void(0)" onclick="generarReportePDF()" class="btn btn-success" style="background:#1cc88a; border:none; padding:0.5rem 1rem; border-radius:6px; font-weight:600; box-shadow:0 4px 10px rgba(28,200,138,0.3);">
+                <i class="fas fa-file-pdf me-2"></i>Exportar a PDF
+            </a>
+        </div>
+    </div>
+
+    {% if registros %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+            <thead>
+                <tr style="background:var(--color-gray-light); text-align:left;">
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Fecha y hora</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Tipo</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Vehículo</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Empresa</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Producto</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Pesaje (T)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in registros %}
+                <tr style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.6rem 0.8rem; white-space:nowrap;">{{ r.fecha_hora|date:"d/m/Y H:i" }}</td>
+                    <td style="padding:0.6rem 0.8rem;">
+                        {% if r.tipo_movimiento == 'ENTRADA' %}
+                        <span
+                            style="background:#d4edda; color:#155724; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.78rem; font-weight:600;">
+                            <i class="fas fa-arrow-down me-1"></i>Entrada
+                        </span>
+                        {% else %}
+                        <span
+                            style="background:#fff3cd; color:#856404; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.78rem; font-weight:600;">
+                            <i class="fas fa-arrow-up me-1"></i>Salida
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:0.6rem 0.8rem; font-weight:600; letter-spacing:0.05em;">{{ r.vehiculo.patente }}
+                    </td>
+                    <td style="padding:0.6rem 0.8rem;">{{ r.empresa.nombre_razon }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ r.producto.tipo|default:"—" }}</td>
+                    <td style="padding:0.6rem 0.8rem; font-weight:500;">{{ r.pesaje|floatformat:0 }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--color-gray-text); text-align:center; padding:2rem 0;">
+        <i class="fas fa-clipboard" style="font-size:2rem; display:block; margin-bottom:0.5rem; opacity:0.4;"></i>
+        No hay registros aún.
+    </p>
+    {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MODAL: Salida rápida
+     ══════════════════════════════════════════════ -->
+<div id="modalSalida" style="
+    display:none; position:fixed; inset:0; z-index:2000;
+    background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+
+    <div style="
+        background:#fff; border-radius:12px; padding:2rem;
+        width:100%; max-width:440px; box-shadow:0 20px 60px rgba(0,0,0,0.25);
+        margin:1rem; max-height:90vh; overflow-y:auto; position:relative;">
+
+        <!-- Encabezado -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem;">
+            <h3 style="font-size:1.05rem; font-weight:700; margin:0; color:#e74a3b;">
+                <i class="fas fa-arrow-up me-2"></i>Registrar Salida
+            </h3>
+            <button onclick="cerrarModalSalida()"
+                style="background:none; border:none; font-size:1.3rem; cursor:pointer; color:var(--color-gray-text); line-height:1;">
+                &times;
+            </button>
+        </div>
+
+        <!-- Info del vehículo -->
+        <div
+            style="background:var(--color-gray-light); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1.25rem;">
+            <p style="margin:0; font-size:0.9rem;">
+                <i class="fas fa-truck me-2" style="color:#1cc88a;"></i>
+                Vehículo: <strong id="modalPatente" style="letter-spacing:0.05em;"></strong>
+            </p>
+        </div>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="salida_rapida">
+            <input type="hidden" name="vehiculo_id" id="modalVehiculoId">
+
+            <!-- Empresa -->
+            <div style="margin-bottom:1rem;">
+                <label
+                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
+                    Empresa <span style="color:#e74a3b;">*</span>
+                </label>
+                <select name="empresa_id" class="form-control" required style="width:100%;">
+                    <option value="">— Seleccione empresa —</option>
+                    {% for emp in empresas_lista %}
+                    <option value="{{ emp.id }}">{{ emp.nombre_razon }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Producto -->
+            <div style="margin-bottom:1rem;">
+                <label
+                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
+                    Producto
+                </label>
+                <select name="producto_id" class="form-control" style="width:100%;">
+                    <option value="">— Sin especificar —</option>
+                    {% for prod in productos_lista %}
+                    <option value="{{ prod.id }}">{{ prod.tipo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Pesaje -->
+            <div style="margin-bottom:1.5rem;">
+                <label
+                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
+                    Pesaje (toneladas) <span style="color:#e74a3b;">*</span>
+                </label>
+                <input type="number" name="pesaje" class="form-control" min="0" step="1" placeholder="Ej: 20" required
+                    style="width:100%;">
+            </div>
+
+            <div style="display:flex; gap:0.75rem; justify-content:flex-end;">
+                <button type="button" onclick="cerrarModalSalida()"
+                    style="background:var(--color-gray-light); border:none; border-radius:6px; padding:0.5rem 1.2rem; font-size:0.9rem; cursor:pointer;">
+                    Cancelar
+                </button>
+                <button type="submit"
+                    style="background:linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.5rem 1.4rem; font-size:0.9rem; font-weight:600; cursor:pointer;">
+                    <i class="fas fa-save me-1"></i> Guardar Salida
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function abrirModalSalida(vehiculoId, patente) {
+        document.getElementById('modalVehiculoId').value = vehiculoId;
+        document.getElementById('modalPatente').textContent = patente;
+        var modal = document.getElementById('modalSalida');
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarModalSalida() {
+        document.getElementById('modalSalida').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    // Cerrar al hacer clic fuera del panel
+    document.getElementById('modalSalida').addEventListener('click', function (e) {
+        if (e.target === this) cerrarModalSalida();
+    });
+
+    // Toggle Formulario Nuevo
+    function toggleFormularioNuevo() {
+        var contenedor = document.getElementById('contenedorFormularioNuevo');
+        var btn = document.getElementById('btnToggleNuevo');
+        
+        if (contenedor.style.display === 'none') {
+            contenedor.style.display = 'block';
+            btn.style.display = 'none'; // ocultar el botón al abrir
+            // Optionally scroll to form
+            contenedor.scrollIntoView({behavior: 'smooth', block: 'start'});
+        } else {
+            contenedor.style.display = 'none';
+            btn.style.display = 'inline-block';
+        }
+    }
+
+    // Si hay errores en el formulario, asegurarse de que esté visible
+    window.addEventListener('DOMContentLoaded', (event) => {
+        const errorMsg = document.querySelector('.errorlist, [style*="color:#e74a3b"]'); 
+        // Very basic check if form within the toggled div contains an error style/class
+        const formContainer = document.getElementById('contenedorFormularioNuevo');
+        if(formContainer && formContainer.innerHTML.includes('style="color:#e74a3b"')) {
+            formContainer.style.display = 'block';
+            document.getElementById('btnToggleNuevo').style.display = 'none';
+        }
+    });
+
+    // PDF generation handling
+    function generarReportePDF() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let baseUrl = "{% url 'garaje:admin_relleno_registros_pdf' %}";
+        if(urlParams.toString()){
+            baseUrl += "?" + urlParams.toString();
+        }
+        window.open(baseUrl, '_blank');
+    }
+</script>
+{% endblock %}

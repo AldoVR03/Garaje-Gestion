@@ -22,6 +22,13 @@ urlpatterns = [
     path('solicitudesAdmin/gestionar/<int:id>/', views.gestionar_solicitud, name='gestionar_solicitud'),
     path('reporteUso/', views.reporte_uso, name='reporte_uso'),
     path('reporteUso/pdf/', views.reporte_uso_pdf, name='reporte_uso_pdf'),
+    # Admin Relleno URLs
+    path('homeAdminRelleno/', views.homeAdminRelleno, name='homeAdminRelleno'),
+    path('relleno/empresas/', views.admin_relleno_empresas, name='admin_relleno_empresas'),
+    path('relleno/vehiculos/', views.admin_relleno_vehiculos, name='admin_relleno_vehiculos'),
+    path('relleno/productos/', views.admin_relleno_productos, name='admin_relleno_productos'),
+    path('relleno/registros/', views.admin_relleno_registros, name='admin_relleno_registros'),
+    path('relleno/registros/pdf/', views.admin_relleno_registros_pdf, name='admin_relleno_registros_pdf'),
     # Funcionario URLs
     path('homeFuncionario/', views.homeFuncionario, name='homeFuncionario'),
     path('vehiculosFuncionario/', views.vehiculos_funcionario, name='vehiculos_funcionario'),
@@ -39,4 +46,10 @@ urlpatterns = [
     path('validarLlegada/<int:id>/', views.validar_llegada, name='validar_llegada'),
     path('detalleSolicitud/<int:id>/', views.detalle_solicitud, name='detalle_solicitud'),
     path('registrarSalidaManual/', views.registrar_salida_manual, name='registrar_salida_manual'),
+    # Mantenedor URLs
+    path('homeMantenedor/', views.homeMantenedor, name='homeMantenedor'),
+    path('vehiculosMantenedor/', views.vehiculos_mantenedor, name='vehiculos_mantenedor'),
+    path('checklist/<int:solicitud_id>/', views.responder_checklist, name='responder_checklist'),
+    path('mantencion/cambiar/<int:vehiculo_id>/', views.cambiar_estado_mantencion, name='cambiar_estado_mantencion'),
+    path('mantencion/registrar/<int:vehiculo_id>/', views.registrar_mantencion, name='registrar_mantencion'),
 ]

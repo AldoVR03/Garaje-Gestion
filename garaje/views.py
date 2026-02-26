@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
-from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro
+from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
 
 def inicioSesion(request):
@@ -53,6 +53,14 @@ def inicioSesion(request):
                         print("DEBUG LOGIN: Redirigiendo a homeRepresentante")
                         request.session['usuario_id'] = usuario.id
                         return redirect('garaje:homeRepresentante')
+                    elif usuario.rol == 'Mantenedor':
+                        print("DEBUG LOGIN: Redirigiendo a homeMantenedor")
+                        request.session['usuario_id'] = usuario.id
+                        return redirect('garaje:homeMantenedor')
+                    elif usuario.rol == 'Admin relleno':
+                        print("DEBUG LOGIN: Redirigiendo a homeAdminRelleno")
+                        request.session['usuario_id'] = usuario.id
+                        return redirect('garaje:homeAdminRelleno')
                     else:
                         print(f"DEBUG LOGIN: Rol no reconocido: '{usuario.rol}'")
                         mensaje = f"Acceso denegado: Rol '{usuario.rol}' no reconocido"
@@ -84,7 +92,7 @@ def homeFuncionario(request):
     if usuario.rol not in ['Funcionario', 'Usuario']:
          return redirect('garaje:inicio')
 
-    solicitudes = Solicitud.objects.filter(usuario_solicita=usuario).order_by('-id')
+    solicitudes = Solicitud.objects.filter(usuario_solicita=usuario).order_by('-fecha', '-id')
     
     from .forms import SolicitudForm
     form = SolicitudForm(user=usuario)
@@ -105,7 +113,7 @@ def homeRepresentante(request):
     if usuario.rol != 'Funcionario-representante':
          return redirect('garaje:inicio')
 
-    solicitudes = Solicitud.objects.filter(usuario_solicita=usuario).order_by('-id')
+    solicitudes = Solicitud.objects.filter(usuario_solicita=usuario).order_by('-fecha', '-id')
     
     from .forms import SolicitudForm
     form = SolicitudForm(user=usuario)
@@ -151,7 +159,7 @@ def gestionar_solicitudes_area(request):
         solicitudes = Solicitud.objects.filter(
             estado='PENDIENTE',
             vehiculo_solicita__departamento=usuario.area
-        ).order_by('-id')
+        ).order_by('-fecha', '-id')
     else:
         solicitudes = []
 
@@ -350,6 +358,315 @@ def homeAdmin(request):
         'vehiculos_no_disponibles': vehiculos_no_disponibles
     })
 
+
+def homeAdminRelleno(request):
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+
+    if usuario.rol != 'Admin relleno':
+        return redirect('garaje:inicio')
+
+    from .models import Empresa, VehiculoRelleno, Producto, RegistroRelleno
+    return render(request, 'homeAdminRelleno.html', {
+        'usuario': usuario,
+        'total_empresas': Empresa.objects.count(),
+        'total_vehiculos_relleno': VehiculoRelleno.objects.count(),
+        'total_productos': Producto.objects.count(),
+        'total_registros': RegistroRelleno.objects.count(),
+    })
+
+
+# ─── Vistas CRUD del módulo Relleno ──────────────────────────────────────────
+
+def _check_relleno(request):
+    """Helper: verifica sesión y rol Admin relleno. Devuelve (usuario, redirect_response)."""
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return None, redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    if usuario.rol != 'Admin relleno':
+        return None, redirect('garaje:inicio')
+    return usuario, None
+
+
+def admin_relleno_empresas(request):
+    from .models import Empresa
+    from .forms import EmpresaForm
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    form = EmpresaForm()
+    if request.method == 'POST':
+        form = EmpresaForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('garaje:admin_relleno_empresas')
+
+    empresas = Empresa.objects.all().order_by('nombre_razon')
+    return render(request, 'empresasRelleno.html', {
+        'usuario': usuario,
+        'empresas': empresas,
+        'form': form,
+    })
+
+
+def admin_relleno_vehiculos(request):
+    from .models import VehiculoRelleno
+    from .forms import VehiculoRellenoForm
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    form = VehiculoRellenoForm()
+    if request.method == 'POST':
+        form = VehiculoRellenoForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('garaje:admin_relleno_vehiculos')
+
+    vehiculos = VehiculoRelleno.objects.all().order_by('patente')
+    return render(request, 'vehiculosRelleno.html', {
+        'usuario': usuario,
+        'vehiculos': vehiculos,
+        'form': form,
+    })
+
+
+def admin_relleno_productos(request):
+    from .models import Producto
+    from .forms import ProductoForm
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    form = ProductoForm()
+    if request.method == 'POST':
+        form = ProductoForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('garaje:admin_relleno_productos')
+
+    productos = Producto.objects.all().order_by('tipo')
+    return render(request, 'productosRelleno.html', {
+        'usuario': usuario,
+        'productos': productos,
+        'form': form,
+    })
+
+
+def _vehiculos_en_patio():
+    """
+    Retorna una lista de dicts con info de cada VehiculoRelleno cuyo último
+    movimiento registrado es ENTRADA (es decir, están actualmente en patio).
+    """
+    from .models import RegistroRelleno, VehiculoRelleno
+    en_patio = []
+    for v in VehiculoRelleno.objects.filter(estado='ACTIVO'):
+        ultimo = (
+            RegistroRelleno.objects
+            .filter(vehiculo=v)
+            .order_by('-fecha_hora', '-id')
+            .first()
+        )
+        if ultimo and ultimo.tipo_movimiento == 'ENTRADA':
+            en_patio.append({
+                'vehiculo': v,
+                'ultimo_registro': ultimo,
+            })
+    return en_patio
+
+
+def admin_relleno_registros(request):
+    from .models import RegistroRelleno, Empresa, Producto
+    from .forms import RegistroRellenoForm
+    from django.utils import timezone as tz
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    error_msg = None
+    form = RegistroRellenoForm()
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion', 'registro')
+
+        if accion == 'salida_rapida':
+            # Salida rápida desde el modal: construimos el registro directamente
+            from .models import VehiculoRelleno
+            vehiculo_id = request.POST.get('vehiculo_id')
+            empresa_id  = request.POST.get('empresa_id')
+            producto_id = request.POST.get('producto_id') or None
+            pesaje_raw  = request.POST.get('pesaje', '0').replace(',', '.')
+            try:
+                vehiculo = VehiculoRelleno.objects.get(id=vehiculo_id)
+                empresa  = Empresa.objects.get(id=empresa_id)
+                producto = Producto.objects.get(id=producto_id) if producto_id else None
+                pesaje   = float(pesaje_raw)
+
+                # Verificar que el vehículo está realmente en patio
+                ids_patio = {d['vehiculo'].id for d in _vehiculos_en_patio()}
+                if vehiculo.id not in ids_patio:
+                    error_msg = f"El vehículo {vehiculo.patente} no tiene una entrada activa."
+                else:
+                    RegistroRelleno.objects.create(
+                        vehiculo=vehiculo,
+                        empresa=empresa,
+                        producto=producto,
+                        pesaje=pesaje,
+                        tipo_movimiento='SALIDA',
+                        fecha_hora=tz.now(),
+                    )
+                    return redirect('garaje:admin_relleno_registros')
+            except Exception as exc:
+                error_msg = f"Error al registrar salida: {exc}"
+
+        else:
+            # Registro normal desde el formulario grande
+            form = RegistroRellenoForm(request.POST)
+            if form.is_valid():
+                obj = form.save(commit=False)
+                ids_patio = {d['vehiculo'].id for d in _vehiculos_en_patio()}
+
+                if obj.tipo_movimiento == 'ENTRADA' and obj.vehiculo.id in ids_patio:
+                    form.add_error(
+                        'vehiculo',
+                        f"'{obj.vehiculo.patente}' ya tiene una ENTRADA activa. "
+                        "Primero registre su salida."
+                    )
+                elif obj.tipo_movimiento == 'SALIDA' and obj.vehiculo.id not in ids_patio:
+                    form.add_error(
+                        'vehiculo',
+                        f"'{obj.vehiculo.patente}' no está en patio. "
+                        "No se puede registrar una salida sin entrada previa."
+                    )
+                else:
+                    obj.save()
+                    return redirect('garaje:admin_relleno_registros')
+
+    # Filters
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    
+    registros = RegistroRelleno.objects.all().select_related('vehiculo', 'empresa', 'producto').order_by('-id')
+    
+    if fecha_inicio:
+        registros = registros.filter(fecha_hora__gte=fecha_inicio)
+    if fecha_fin:
+        # Include the entire end date by adding 1 day if we only have the date part
+        registros = registros.filter(fecha_hora__lte=f"{fecha_fin} 23:59:59")
+        
+    registros = registros[:100]
+
+    vehiculos_en_patio = _vehiculos_en_patio()
+    ids_patio = {d['vehiculo'].id for d in vehiculos_en_patio}
+
+    empresas_lista  = Empresa.objects.all().order_by('nombre_razon')
+    productos_lista = Producto.objects.all().order_by('tipo')
+
+    return render(request, 'registrosRelleno.html', {
+        'usuario': usuario,
+        'registros': registros,
+        'form': form,
+        'error_msg': error_msg,
+        'vehiculos_en_patio': vehiculos_en_patio,
+        'ids_patio': ids_patio,
+        'empresas_lista': empresas_lista,
+        'productos_lista': productos_lista,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+    })
+
+
+def admin_relleno_registros_pdf(request):
+    from .models import RegistroRelleno
+    from fpdf import FPDF
+    import pytz
+    
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    
+    registros = RegistroRelleno.objects.all().select_related('vehiculo', 'empresa', 'producto').order_by('-id')
+    
+    if fecha_inicio:
+        registros = registros.filter(fecha_hora__gte=fecha_inicio)
+    if fecha_fin:
+        registros = registros.filter(fecha_hora__lte=f"{fecha_fin} 23:59:59")
+        
+    class PDF(FPDF):
+        def header(self):
+            self.set_font('helvetica', 'B', 15)
+            self.cell(0, 10, 'Reporte de Registros de Relleno', border=False, new_x="LMARGIN", new_y="NEXT", align='C')
+            self.ln(5)
+
+        def footer(self):
+            self.set_y(-15)
+            self.set_font('helvetica', 'I', 8)
+            self.cell(0, 10, f'Página {self.page_no()}/{{nb}}', align='C')
+
+    pdf = PDF(orientation="L") # Landscape for better table fit
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.set_font('helvetica', '', 12)
+
+    # Filtros Aplicados
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Filtros Aplicados:', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    if fecha_inicio or fecha_fin:
+        if fecha_inicio:
+            pdf.cell(0, 6, f"Desde: {fecha_inicio}", new_x="LMARGIN", new_y="NEXT")
+        if fecha_fin:
+            pdf.cell(0, 6, f"Hasta: {fecha_fin}", new_x="LMARGIN", new_y="NEXT")
+    else:
+        pdf.cell(0, 6, "Ninguno (Mostrando todos los registros recientes)", new_x="LMARGIN", new_y="NEXT")
+    
+    pdf.cell(0, 6, f"Total de Registros: {registros.count()}", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+
+    # Table Header
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.set_fill_color(200, 220, 255)
+    pdf.cell(40, 7, 'Fecha y Hora', border=1, fill=True)
+    pdf.cell(30, 7, 'Tipo', border=1, fill=True)
+    pdf.cell(35, 7, 'Vehículo', border=1, fill=True)
+    pdf.cell(70, 7, 'Empresa', border=1, fill=True)
+    pdf.cell(60, 7, 'Producto', border=1, fill=True)
+    pdf.cell(30, 7, 'Pesaje (T)', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    
+    # Table Body
+    pdf.set_font('helvetica', '', 10)
+    
+    # Needs to handle timezone for display
+    santiago_tz = pytz.timezone('America/Santiago')
+
+    for r in registros:
+        fecha_local = r.fecha_hora.astimezone(santiago_tz)
+        fecha_str = fecha_local.strftime("%d/%m/%Y %H:%M")
+        
+        pdf.cell(40, 7, fecha_str, border=1)
+        pdf.cell(30, 7, r.tipo_movimiento, border=1)
+        pdf.cell(35, 7, r.vehiculo.patente, border=1)
+        pdf.cell(70, 7, r.empresa.nombre_razon[:35], border=1) # Truncate long names
+        
+        producto_str = r.producto.tipo if r.producto else "—"
+        pdf.cell(60, 7, producto_str[:30], border=1)
+        pdf.cell(30, 7, f"{r.pesaje:.0f}", border=1, new_x="LMARGIN", new_y="NEXT")
+
+    from django.http import HttpResponse    
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="reporte_registros_relleno.pdf"'
+    
+    return response
+
+
 def admin_vehiculos(request):
     vehiculos = Vehiculo.objects.all()
     
@@ -422,7 +739,7 @@ def cambiar_estado_vehiculo(request, id):
     return redirect('garaje:admin_vehiculos')
 
 def admin_mantenciones(request):
-    mantenciones = Mantencion.objects.all().order_by('-fecha')
+    mantenciones = Mantencion.objects.all().order_by('id')
     return render(request, 'adminMantenciones.html', {'mantenciones': mantenciones})
 
 
@@ -883,7 +1200,12 @@ def validar_salida(request, id):
             registro.hora_registro = now_local.time()
             registro.vehiculo = solicitud.vehiculo_solicita
             registro.usuario = solicitud.usuario_solicita
-            
+
+            # Use the vehicle's current mileage as exit mileage (no manual input)
+            vehiculo = solicitud.vehiculo_solicita
+            km_salida = vehiculo.kilometraje_actual or 0
+            registro.kilometraje = km_salida
+
             # Simulated Image Logic
             if not registro.imagen_panel:
                 dummy_content = b'Simulated Image Content'
@@ -892,25 +1214,26 @@ def validar_salida(request, id):
             registro.save()
             
             # Update Vehicle Status to EN_USO
-            vehiculo = solicitud.vehiculo_solicita
             vehiculo.estado = 'EN_USO'
             vehiculo.fecha_cambio_estado = now_local
             vehiculo.save()
             
-            # Update Solicitud Status to EN_CURSO
+            # Update Solicitud Status to EN_CURSO and save exit mileage
             solicitud.estado = 'EN_CURSO'
             solicitud.validado_salida = True
             solicitud.fecha_salida_guardia = now_local
-            # Save exit mileage to Solicitud
-            if registro.kilometraje:
-                 solicitud.kilometraje_salida = registro.kilometraje
+            solicitud.kilometraje_salida = km_salida
             solicitud.save()
             
             return redirect('garaje:homeGuardia')
     else:
         form = RegistroSalidaForm()
         
-    return render(request, 'registrarSalida.html', {'solicitud': solicitud, 'form': form})
+    return render(request, 'registrarSalida.html', {
+        'solicitud': solicitud,
+        'form': form,
+        'km_actual': solicitud.vehiculo_solicita.kilometraje_actual,
+    })
 
 def terminar_viaje(request, id):
     if not request.session.get('usuario_id'):
@@ -933,12 +1256,10 @@ def validar_llegada(request, id):
     
     if request.method == 'POST':
         try:
-            # Retrieve form data from request
             kilometraje_llegada = request.POST.get('kilometraje_llegada')
             imagen = request.FILES.get('imagen_panel')
             
             if kilometraje_llegada:
-                # Explicitly convert to int to avoid errors
                 km = int(kilometraje_llegada)
 
                 # Create Registro de Entrada
@@ -952,37 +1273,41 @@ def validar_llegada(request, id):
                     usuario=solicitud.usuario_solicita
                 )
                 
-                # Image Logic (similar to Start Trip)
                 if imagen:
                     registro.imagen_panel = imagen
                 else:
-                    # Create a dummy image file if none provided (simulated flow)
                     dummy_content = b'Simulated Image Content'
                     registro.imagen_panel.save('simulated_dashboard_entry.txt', ContentFile(dummy_content), save=False)
 
                 registro.save()
                 
-                # Update Solicitud Status
+                # Update Solicitud Status and arrival mileage
                 solicitud.estado = 'FINALIZADO'
-                solicitud.kilometraje_llegada = km # Save arrival mileage
+                solicitud.kilometraje_llegada = km
                 solicitud.save()
                 
-                # Update Vehicle Status
+                # Update Vehicle Status and store new mileage for future trips
                 vehiculo = solicitud.vehiculo_solicita
                 vehiculo.estado = 'DISPONIBLE'
+                vehiculo.kilometraje_actual = km  # Save as vehicle's current odometer
                 vehiculo.save()
-                print(f"DEBUG: Llegada validada correctamente para viaje {id}")
+                print(f"DEBUG: Llegada validada. Km actualizado a {km} para vehículo {vehiculo.patente}")
                 return redirect('garaje:homeGuardia')
 
         except Exception as e:
             print(f"ERROR en validar_llegada: {e}")
             
-    # GET request: Render the validation page
     return render(request, 'validarLlegada.html', {'solicitud': solicitud})
 
 def detalle_solicitud(request, id):
     solicitud = get_object_or_404(Solicitud, id=id)
-    return render(request, 'detalleSolicitud.html', {'solicitud': solicitud})
+    km_recorrido = None
+    if solicitud.kilometraje_llegada and solicitud.kilometraje_salida:
+        km_recorrido = solicitud.kilometraje_llegada - solicitud.kilometraje_salida
+    return render(request, 'detalleSolicitud.html', {
+        'solicitud': solicitud,
+        'km_recorrido': km_recorrido,
+    })
 
 def registrar_salida_manual(request):
     usuario_id = request.session.get('usuario_id')
@@ -1009,14 +1334,13 @@ def registrar_salida_manual(request):
             vehiculo_solicita=vehiculo,
             fecha=timezone.now().date(),
             hora_salida=timezone.now().time(),
-            # dummy arrival time, will be updated on return
             hora_llegada=(timezone.now() + timedelta(hours=1)).time(), 
             destino=destino,
             tarea='Salida Manual (Guardia)',
             estado='EN_CURSO',
             validado_salida=True,
             fecha_salida_guardia=timezone.now(),
-            kilometraje_salida=kilometraje # Save exit mileage
+            kilometraje_salida=vehiculo.kilometraje_actual or 0  # Auto from vehicle
         )
         
         # 2. Create Registro Salida
@@ -1051,3 +1375,227 @@ def registrar_salida_manual(request):
         'vehiculos_disponibles': vehiculos_disponibles,
         'usuarios': usuarios
     })
+
+
+# ============================================================
+# MANTENEDOR VIEWS
+# ============================================================
+
+from datetime import date
+
+def homeMantenedor(request):
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    if usuario.rol != 'Mantenedor':
+        return redirect('garaje:inicio')
+
+    # Alertas pendientes (generadas por checklists con falla)
+    alertas = AlertaMantencion.objects.filter(resuelta=False).order_by('-fecha_alerta').select_related('vehiculo', 'checklist__solicitud')
+
+    # Vehiculos actualmente EN_MANTENCION
+    vehiculos_en_mantencion = Vehiculo.objects.filter(estado='EN_MANTENCION')
+
+    # Vehiculos que necesitan revision: sin mantencion o ultima hace mas de 90 dias
+    hoy = date.today()
+    from datetime import timedelta
+    fecha_limite = hoy - timedelta(days=90)
+    vehiculos_revision = Vehiculo.objects.filter(
+        estado__in=['DISPONIBLE', 'NO_DISPONIBLE']
+    ).filter(
+        Q(ultima_mantencion__isnull=True) | Q(ultima_mantencion__lte=fecha_limite)
+    )
+
+    return render(request, 'homeMantenedor.html', {
+        'usuario': usuario,
+        'alertas': alertas,
+        'vehiculos_en_mantencion': vehiculos_en_mantencion,
+        'vehiculos_revision': vehiculos_revision,
+    })
+
+
+def vehiculos_mantenedor(request):
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    if usuario.rol != 'Mantenedor':
+        return redirect('garaje:inicio')
+
+    hoy = date.today()
+    from datetime import timedelta
+    fecha_limite = hoy - timedelta(days=90)
+
+    vehiculos = Vehiculo.objects.all().order_by('estado', 'patente')
+    vehiculos_info = []
+    for v in vehiculos:
+        necesita_revision = (
+            v.ultima_mantencion is None or v.ultima_mantencion <= fecha_limite
+        )
+        dias_desde_mantencion = None
+        if v.ultima_mantencion:
+            dias_desde_mantencion = (hoy - v.ultima_mantencion).days
+        alertas_activas = v.alertas_mantencion.filter(resuelta=False).count()
+        vehiculos_info.append({
+            'vehiculo': v,
+            'necesita_revision': necesita_revision,
+            'dias_desde_mantencion': dias_desde_mantencion,
+            'alertas_activas': alertas_activas,
+        })
+
+    return render(request, 'vehiculosMantenedor.html', {
+        'usuario': usuario,
+        'vehiculos_info': vehiculos_info,
+    })
+
+
+def responder_checklist(request, solicitud_id):
+    """Funcionario/Representante responde el checklist de estado del vehiculo."""
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+
+    solicitud = get_object_or_404(Solicitud, id=solicitud_id)
+
+    # Only the requesting user can fill the checklist, and only when APROBADO
+    if solicitud.usuario_solicita != usuario:
+        return redirect('garaje:inicio')
+    if solicitud.estado != 'APROBADO':
+        if usuario.rol == 'Funcionario-representante':
+            return redirect('garaje:homeRepresentante')
+        return redirect('garaje:homeFuncionario')
+
+    # If already answered, redirect back
+    if hasattr(solicitud, 'checklist'):
+        if usuario.rol == 'Funcionario-representante':
+            return redirect('garaje:homeRepresentante')
+        return redirect('garaje:homeFuncionario')
+
+    from .forms import ChecklistForm
+    if request.method == 'POST':
+        form = ChecklistForm(request.POST)
+        if form.is_valid():
+            checklist = form.save(commit=False)
+            checklist.solicitud = solicitud
+
+            # Determine if there is any fault
+            fallas = []
+            if not checklist.luces_ok:
+                fallas.append('Luces')
+            if not checklist.frenos_ok:
+                fallas.append('Frenos')
+            if not checklist.neumaticos_ok:
+                fallas.append('Neumáticos')
+            if not checklist.motor_ok:
+                fallas.append('Motor')
+            if not checklist.carroceria_ok:
+                fallas.append('Carrocería')
+
+            checklist.tiene_falla = len(fallas) > 0
+            checklist.save()
+
+            # Auto-generate maintenance alert if there are faults
+            if checklist.tiene_falla:
+                descripcion_falla = f"Fallas reportadas en solicitud #{solicitud.id} (Vehículo {solicitud.vehiculo_solicita.patente}): {', '.join(fallas)}."
+                if checklist.observaciones:
+                    descripcion_falla += f" Observaciones: {checklist.observaciones}"
+                AlertaMantencion.objects.create(
+                    vehiculo=solicitud.vehiculo_solicita,
+                    checklist=checklist,
+                    descripcion=descripcion_falla,
+                )
+
+            if usuario.rol == 'Funcionario-representante':
+                return redirect('garaje:homeRepresentante')
+            return redirect('garaje:homeFuncionario')
+    else:
+        form = ChecklistForm()
+
+    return render(request, 'checklistSolicitud.html', {
+        'usuario': usuario,
+        'solicitud': solicitud,
+        'form': form,
+    })
+
+
+def cambiar_estado_mantencion(request, vehiculo_id):
+    """Mantenedor pone/quita un vehiculo de estado EN_MANTENCION."""
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    if usuario.rol != 'Mantenedor':
+        return redirect('garaje:inicio')
+
+    vehiculo = get_object_or_404(Vehiculo, id=vehiculo_id)
+
+    if request.method == 'POST':
+        accion = request.POST.get('accion')
+        alerta_id = request.POST.get('alerta_id')
+
+        if accion == 'poner_mantencion':
+            tipo_mantencion = request.POST.get('tipo_mantencion', 'CORRECTIVA')
+            vehiculo.estado = 'EN_MANTENCION'
+            vehiculo.fecha_cambio_estado = timezone.now()
+            vehiculo.save()
+            # Mark associated alert as resolved if provided
+            if alerta_id:
+                alerta = AlertaMantencion.objects.filter(id=alerta_id).first()
+                if alerta:
+                    alerta.resuelta = True
+                    alerta.save()
+            # Create a Mantencion record with the selected type
+            from .models import Mantencion
+            Mantencion.objects.create(
+                vehiculo=vehiculo,
+                usuario=usuario,
+                fecha=timezone.now().date(),
+                tipo_mantencion=tipo_mantencion,
+                descripcion=f'Mantención {tipo_mantencion.lower()} iniciada por Mantenedor.',
+            )
+        elif accion == 'liberar':
+            # Check documentation before making available
+            if vehiculo.check_documentacion():
+                vehiculo.estado = 'DISPONIBLE'
+            else:
+                vehiculo.estado = 'NO_DISPONIBLE'
+            vehiculo.fecha_cambio_estado = timezone.now()
+            vehiculo.save()
+
+    return redirect('garaje:homeMantenedor')
+
+
+def registrar_mantencion(request, vehiculo_id):
+    """Mantenedor registra que se realizo mantencion al vehiculo."""
+    usuario_id = request.session.get('usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    if usuario.rol != 'Mantenedor':
+        return redirect('garaje:inicio')
+
+    vehiculo = get_object_or_404(Vehiculo, id=vehiculo_id)
+
+    if request.method == 'POST':
+        vehiculo.ultima_mantencion = date.today()
+        # If vehicle was EN_MANTENCION, set it back to available
+        if vehiculo.estado == 'EN_MANTENCION':
+            if vehiculo.check_documentacion():
+                vehiculo.estado = 'DISPONIBLE'
+            else:
+                vehiculo.estado = 'NO_DISPONIBLE'
+        vehiculo.fecha_cambio_estado = timezone.now()
+        vehiculo.save()
+
+        # Also create a Mantencion record
+        from .models import Mantencion
+        Mantencion.objects.create(
+            vehiculo=vehiculo,
+            usuario=usuario,
+            fecha=date.today(),
+            descripcion='Mantención registrada por Mantenedor.',
+        )
+
+    return redirect('garaje:homeMantenedor')
