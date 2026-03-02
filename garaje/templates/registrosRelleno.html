@@ -68,43 +68,63 @@
      FORMULARIO: Registro manual (Entrada / Salida)
      ══════════════════════════════════════════════ -->
 <div style="margin-bottom:1.5rem; text-align:right;">
-    <button onclick="toggleFormularioNuevo()" id="btnToggleNuevo" class="btn btn-primary" style="padding:0.6rem 1.5rem; border-radius:30px; font-weight:600; box-shadow:0 4px 15px rgba(231,74,59,0.3);">
+    <button onclick="toggleFormularioNuevo()" id="btnToggleNuevo" class="btn btn-primary"
+        style="padding: 0.5rem 1.5rem;">
         <i class="fas fa-plus-circle me-2"></i>Añadir Nuevo Registro
     </button>
 </div>
 
-<div class="card" id="contenedorFormularioNuevo" style="padding:1.5rem; margin-bottom:2rem; display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-        <h2 style="font-size:1.1rem; font-weight:600; color:var(--color-blue-inst); margin:0;">
-            <i class="fas fa-plus-circle me-2"></i>Nuevo Registro
-        </h2>
-        <button onclick="toggleFormularioNuevo()" style="background:none; border:none; font-size:1.2rem; color:var(--color-gray-text); cursor:pointer;">
-            &times;
-        </button>
-    </div>
-    <form method="post" novalidate id="formNuevoRegistro">
-        {% csrf_token %}
-        <input type="hidden" name="accion" value="registro">
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
-            {% for field in form %}
-            <div>
-                <label
-                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
-                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
-                </label>
-                {{ field }}
-                {% if field.errors %}
-                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
-                {% endif %}
-            </div>
-            {% endfor %}
-        </div>
-        <div style="margin-top:1.25rem; text-align:right;">
-            <button type="submit" class="btn btn-primary" style="padding:0.5rem 1.5rem;">
-                <i class="fas fa-save me-2"></i>Guardar Registro
+<!-- ══════════════════════════════════════════════
+     MODAL: Nuevo Registro
+     ══════════════════════════════════════════════ -->
+<div id="modalNuevoRegistro" style="
+    display:none; position:fixed; inset:0; z-index:2000;
+    background:rgba(0,0,0,0.5); align-items:center; justify-content:center;">
+
+    <div style="
+        background:#fff; border-radius:12px; padding:2rem;
+        width:100%; max-width:600px; box-shadow:0 20px 60px rgba(0,0,0,0.25);
+        margin:1rem; max-height:90vh; overflow-y:auto; position:relative;">
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+            <h2 style="font-size:1.1rem; font-weight:600; color:var(--color-blue-inst); margin:0;">
+                <i class="fas fa-plus-circle me-2"></i>Nuevo Registro
+            </h2>
+            <button onclick="cerrarFormularioNuevo()"
+                style="background:none; border:none; font-size:1.3rem; color:var(--color-gray-text); cursor:pointer; line-height:1;">
+                &times;
             </button>
         </div>
-    </form>
+
+        <form method="post" novalidate id="formNuevoRegistro">
+            {% csrf_token %}
+            <input type="hidden" name="accion" value="registro">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
+                {% for field in form %}
+                <div>
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div style="margin-top:1.5rem; display:flex; gap:0.75rem; justify-content:flex-end;">
+                <button type="button" onclick="cerrarFormularioNuevo()"
+                    style="background:var(--color-gray-light); border:none; border-radius:6px; padding:0.5rem 1.2rem; font-size:0.9rem; cursor:pointer;">
+                    Cancelar
+                </button>
+                <button type="submit" class="btn btn-primary"
+                    style="padding:0.5rem 1.4rem; border-radius:6px; font-weight:600;">
+                    <i class="fas fa-save me-2"></i>Guardar Registro
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 
@@ -112,9 +132,10 @@
      FILTROS Y TABLA: Historial de registros
      ══════════════════════════════════════════════ -->
 <div class="card" style="padding:1.5rem;">
-    
+
     <!-- Header with Filters & PDF Export -->
-    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div
+        style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
         <div>
             <h2 style="font-size:1.1rem; font-weight:600; margin-bottom:0.5rem;">
                 <i class="fas fa-clipboard-list me-2" style="color:#e74a3b;"></i>
@@ -123,30 +144,36 @@
                     (últimos {{ registros|length }})
                 </span>
             </h2>
-            <form method="get" class="d-flex align-items-center gap-2" id="formFiltros">
-                <div>
-                    <label style="font-size:0.75rem; color:var(--color-gray-text); display:block; margin-bottom:0.2rem;">Desde:</label>
-                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default_if_none:'' }}" class="form-control form-control-sm" style="width:auto;">
+            <form method="get" id="formFiltros"
+                style="display: flex; flex-direction: row; align-items: center; gap: 1rem; flex-wrap: nowrap; margin-top: 0.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Desde:</label>
+                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default_if_none:'' }}"
+                        class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
                 </div>
-                <div>
-                    <label style="font-size:0.75rem; color:var(--color-gray-text); display:block; margin-bottom:0.2rem;">Hasta:</label>
-                    <input type="date" name="fecha_fin" value="{{ fecha_fin|default_if_none:'' }}" class="form-control form-control-sm" style="width:auto;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Hasta:</label>
+                    <input type="date" name="fecha_fin" value="{{ fecha_fin|default_if_none:'' }}"
+                        class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
                 </div>
-                <div style="margin-top:auto;">
-                    <button type="submit" class="btn btn-sm" style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <button type="submit" class="btn btn-sm"
+                        style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem; margin:0;">
                         <i class="fas fa-filter"></i> Filtrar
                     </button>
                     {% if fecha_inicio or fecha_fin %}
-                    <a href="{% url 'garaje:admin_relleno_registros' %}" class="btn btn-sm" style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem;">
+                    <a href="{% url 'garaje:admin_relleno_registros' %}" class="btn btn-sm"
+                        style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem; margin:0;">
                         Limpiar
                     </a>
                     {% endif %}
                 </div>
             </form>
         </div>
-        
+
         <div>
-            <a href="javascript:void(0)" onclick="generarReportePDF()" class="btn btn-success" style="background:#1cc88a; border:none; padding:0.5rem 1rem; border-radius:6px; font-weight:600; box-shadow:0 4px 10px rgba(28,200,138,0.3);">
+            <a href="javascript:void(0)" onclick="generarReportePDF()" class="btn btn-success"
+                style="background:#cacddc; border:none; padding:0.5rem 1rem; border-radius:6px; font-weight:600; box-shadow:0 4px 10px rgba(132, 172, 158, 0.3);">
                 <i class="fas fa-file-pdf me-2"></i>Exportar a PDF
             </a>
         </div>
@@ -237,33 +264,17 @@
             <input type="hidden" name="accion" value="salida_rapida">
             <input type="hidden" name="vehiculo_id" id="modalVehiculoId">
 
-            <!-- Empresa -->
+            <!-- Conductor -->
             <div style="margin-bottom:1rem;">
                 <label
                     style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
-                    Empresa <span style="color:#e74a3b;">*</span>
+                    Conductor <span style="color:#e74a3b;">*</span>
                 </label>
-                <select name="empresa_id" class="form-control" required style="width:100%;">
-                    <option value="">— Seleccione empresa —</option>
-                    {% for emp in empresas_lista %}
-                    <option value="{{ emp.id }}">{{ emp.nombre_razon }}</option>
-                    {% endfor %}
-                </select>
+                <input type="text" name="conductor" class="form-control" placeholder="Nombre del conductor" required
+                    style="width:100%;">
             </div>
 
-            <!-- Producto -->
-            <div style="margin-bottom:1rem;">
-                <label
-                    style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
-                    Producto
-                </label>
-                <select name="producto_id" class="form-control" style="width:100%;">
-                    <option value="">— Sin especificar —</option>
-                    {% for prod in productos_lista %}
-                    <option value="{{ prod.id }}">{{ prod.tipo }}</option>
-                    {% endfor %}
-                </select>
-            </div>
+
 
             <!-- Pesaje -->
             <div style="margin-bottom:1.5rem;">
@@ -313,28 +324,29 @@
 
     // Toggle Formulario Nuevo
     function toggleFormularioNuevo() {
-        var contenedor = document.getElementById('contenedorFormularioNuevo');
-        var btn = document.getElementById('btnToggleNuevo');
-        
-        if (contenedor.style.display === 'none') {
-            contenedor.style.display = 'block';
-            btn.style.display = 'none'; // ocultar el botón al abrir
-            // Optionally scroll to form
-            contenedor.scrollIntoView({behavior: 'smooth', block: 'start'});
-        } else {
-            contenedor.style.display = 'none';
-            btn.style.display = 'inline-block';
-        }
+        abrirFormularioNuevo();
     }
+
+    function abrirFormularioNuevo() {
+        document.getElementById('modalNuevoRegistro').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function cerrarFormularioNuevo() {
+        document.getElementById('modalNuevoRegistro').style.display = 'none';
+        document.body.style.overflow = '';
+    }
+
+    // Cerrar el modalNuevoRegistro al hacer clic fuera del panel (overlay)
+    document.getElementById('modalNuevoRegistro').addEventListener('click', function (e) {
+        if (e.target === this) cerrarFormularioNuevo();
+    });
 
     // Si hay errores en el formulario, asegurarse de que esté visible
     window.addEventListener('DOMContentLoaded', (event) => {
-        const errorMsg = document.querySelector('.errorlist, [style*="color:#e74a3b"]'); 
-        // Very basic check if form within the toggled div contains an error style/class
-        const formContainer = document.getElementById('contenedorFormularioNuevo');
-        if(formContainer && formContainer.innerHTML.includes('style="color:#e74a3b"')) {
-            formContainer.style.display = 'block';
-            document.getElementById('btnToggleNuevo').style.display = 'none';
+        const formContainer = document.getElementById('modalNuevoRegistro');
+        if (formContainer && formContainer.innerHTML.includes('style="color:#e74a3b"')) {
+            abrirFormularioNuevo();
         }
     });
 
@@ -342,7 +354,7 @@
     function generarReportePDF() {
         const urlParams = new URLSearchParams(window.location.search);
         let baseUrl = "{% url 'garaje:admin_relleno_registros_pdf' %}";
-        if(urlParams.toString()){
+        if (urlParams.toString()) {
             baseUrl += "?" + urlParams.toString();
         }
         window.open(baseUrl, '_blank');

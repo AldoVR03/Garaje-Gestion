@@ -1,0 +1,59 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Gestión Garaje - Mantenedor{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2 class="sidebar-brand">GARAJE</h2>
+                {% if usuario %}
+                <p class="sidebar-role">Hola, {{ usuario.nombre }}</p>
+                {% else %}
+                <p class="sidebar-role">Mantenedor</p>
+                {% endif %}
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="{% url 'garaje:homeMantenedor' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'homeMantenedor' %}active{% endif %}">
+                    <i class="fas fa-bell me-2"></i> Panel de Alertas
+                </a>
+                <a href="{% url 'garaje:vehiculos_mantenedor' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'vehiculos_mantenedor' %}active{% endif %}">
+                    <i class="fas fa-car me-2"></i> Vehículos
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
+                    <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <header class="page-header">
+                <div class="header-title">
+                    <h1>{% block page_title %}Panel Mantenedor{% endblock %}</h1>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+</body>
+
+</html>

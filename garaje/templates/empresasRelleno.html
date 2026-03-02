@@ -1,0 +1,130 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Empresas – Admin Relleno{% endblock %}
+{% block page_title %}Empresas{% endblock %}
+
+{% block content %}
+
+<!-- Formulario de nueva empresa -->
+<div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; color: var(--color-blue-inst);">
+        <i class="fas fa-plus-circle me-2"></i>Agregar Empresa
+    </h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;">
+            {% for field in form %}
+            <div>
+                <label
+                    style="font-size: 0.85rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.25rem;">
+                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top: 1.25rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
+                <i class="fas fa-save me-2"></i>Guardar
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Tabla de empresas -->
+<div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">
+        <i class="fas fa-building me-2" style="color: var(--color-blue-inst);"></i>
+        Empresas registradas
+        <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+            ({{ empresas.count }})
+        </span>
+    </h2>
+
+    {% if empresas %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: var(--color-gray-light); text-align: left;">
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Empresa</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Razón Social</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">RUT</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Giro</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Ciudad</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Fono</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for empresa in empresas %}
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 0.6rem 0.8rem; font-weight: 500;">{{ empresa.nombre_razon }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.razon_social|default:"—" }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.rut }}</td>
+                    <td style="padding: 0.6rem 0.8rem; color: var(--color-gray-text);">{{ empresa.giro }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.ciudad }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.fono }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--color-gray-text); text-align: center; padding: 2rem 0;">
+        <i class="fas fa-inbox" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+        No hay empresas registradas aún.
+    </p>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var input = document.getElementById('id_empresa_rut');
+        if (!input) return;
+
+        function formatRut(raw) {
+            // Conserva sólo dígitos y la letra K al final
+            var clean = raw.replace(/[^0-9kK]/g, '').toUpperCase();
+            if (clean.length === 0) return '';
+
+            // Separar cuerpo y dígito verificador
+            var dv = clean.slice(-1);
+            var body = clean.slice(0, -1);
+
+            // Agregar puntos al cuerpo cada 3 dígitos (desde la derecha)
+            var bodyFmt = '';
+            for (var i = 0; i < body.length; i++) {
+                var posFromRight = body.length - 1 - i;
+                if (posFromRight > 0 && posFromRight % 3 === 0) {
+                    bodyFmt += '.';
+                }
+                bodyFmt += body[i];
+            }
+
+            return body.length > 0 ? bodyFmt + '-' + dv : dv;
+        }
+
+        input.addEventListener('input', function (e) {
+            var pos = input.selectionStart;
+            var prev = input.value;
+            var formatted = formatRut(prev);
+            input.value = formatted;
+
+            // Mantener el cursor al final si el usuario estaba al final
+            if (pos >= prev.length) {
+                input.setSelectionRange(formatted.length, formatted.length);
+            }
+        });
+
+        // Al perder el foco reaplica por si acaso
+        input.addEventListener('blur', function () {
+            input.value = formatRut(input.value);
+        });
+    })();
+</script>
+{% endblock %}

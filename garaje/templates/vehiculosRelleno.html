@@ -1,0 +1,95 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Vehículos Relleno – Admin Relleno{% endblock %}
+{% block page_title %}Vehículos Relleno{% endblock %}
+
+{% block content %}
+
+<!-- Formulario de nuevo vehículo -->
+<div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; color: var(--color-blue-inst);">
+        <i class="fas fa-plus-circle me-2"></i>Agregar Vehículo
+    </h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem;">
+            {% for field in form %}
+            <div>
+                <label
+                    style="font-size: 0.85rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.25rem;">
+                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top: 1.25rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
+                <i class="fas fa-save me-2"></i>Guardar
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Tabla de vehículos -->
+<div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">
+        <i class="fas fa-truck me-2" style="color: #1cc88a;"></i>
+        Vehículos registrados
+        <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+            ({{ vehiculos.count }})
+        </span>
+    </h2>
+
+    {% if vehiculos %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: var(--color-gray-light); text-align: left;">
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Patente</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Patente Acople
+                    </th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Tipo Camión</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Largo (m)</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Tamaño</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Ejes</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Estado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehiculos %}
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 0.6rem 0.8rem; font-weight: 600; letter-spacing: 0.05em;">{{ v.patente }}</td>
+                    <td style="padding: 0.6rem 0.8rem; color: var(--color-gray-text);">
+                        {{ v.patente_acople|default:"—" }}
+                    </td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ v.tipo_camion }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ v.largo }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ v.tamanio }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">{{ v.numero_ejes }}</td>
+                    <td style="padding: 0.6rem 0.8rem;">
+                        {% if v.estado == 'ACTIVO' %}
+                        <span
+                            style="background:#d4edda; color:#155724; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.78rem; font-weight:600;">Activo</span>
+                        {% else %}
+                        <span
+                            style="background:#f8d7da; color:#721c24; padding:0.2rem 0.6rem; border-radius:20px; font-size:0.78rem; font-weight:600;">Inactivo</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--color-gray-text); text-align: center; padding: 2rem 0;">
+        <i class="fas fa-truck" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+        No hay vehículos registrados aún.
+    </p>
+    {% endif %}
+</div>
+
+{% endblock %}

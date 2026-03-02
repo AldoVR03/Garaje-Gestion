@@ -1,0 +1,112 @@
+{% extends 'base_admin.html' %}
+
+{% block title %}Registros de Relleno – Administración{% endblock %}
+{% block page_title %}Registros de Relleno{% endblock %}
+
+{% block content %}
+
+<!-- FILTROS Y TABLA: Historial de registros (Solo Lectura) -->
+<div class="card" style="padding:1.5rem;">
+
+    <!-- Header with Filters & PDF Export -->
+    <div
+        style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h2 style="font-size:1.1rem; font-weight:600; margin-bottom:0.5rem;">
+                <i class="fas fa-file-invoice me-2" style="color:#e74a3b;"></i>
+                Historial de Boletas
+                <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+                    (últimas {{ boletas|length }})
+                </span>
+            </h2>
+            <form method="get" id="formFiltros"
+                style="display: flex; flex-direction: row; align-items: center; gap: 1rem; flex-wrap: nowrap; margin-top: 0.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Desde:</label>
+                    <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default_if_none:'' }}"
+                        class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Hasta:</label>
+                    <input type="date" name="fecha_fin" value="{{ fecha_fin|default_if_none:'' }}"
+                        class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <button type="submit" class="btn btn-sm"
+                        style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem; margin:0;">
+                        <i class="fas fa-filter"></i> Filtrar
+                    </button>
+                    {% if fecha_inicio or fecha_fin %}
+                    <a href="{% url 'garaje:admin_solo_registros_relleno' %}" class="btn btn-sm"
+                        style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem; margin:0;">
+                        Limpiar
+                    </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if boletas %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
+            <thead>
+                <tr style="background:var(--color-gray-light); text-align:left;">
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Nº Boleta</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Fecha Salida</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Patente</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Empresa</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Conductor</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Neto (T)</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color); text-align:center;">
+                        Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in boletas %}
+                <tr style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.6rem 0.8rem;">#{{ b.id }}</td>
+                    <td style="padding:0.6rem 0.8rem; white-space:nowrap;">{{ b.fecha_generacion|date:"d/m/Y H:i" }}
+                    </td>
+                    <td style="padding:0.6rem 0.8rem; font-weight:600; letter-spacing:0.05em;">
+                        {{ b.registro_salida.vehiculo.patente }}
+                    </td>
+                    <td style="padding:0.6rem 0.8rem;">{{ b.registro_salida.empresa.nombre_razon }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ b.conductor }}</td>
+                    <td style="padding:0.6rem 0.8rem; font-weight:500;">
+                        {% load l10n %}
+                        {{ b.peso_neto|floatformat:0 }}
+                    </td>
+                    <td style="padding:0.6rem 0.8rem; text-align:center;">
+                        <a href="{% url 'garaje:boleta_relleno_pdf' b.id %}" target="_blank"
+                            class="btn btn-sm btn-outline-danger" title="Descargar Boleta PDF">
+                            <i class="fas fa-file-pdf"></i>
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--color-gray-text); text-align:center; padding:2rem 0;">
+        <i class="fas fa-file-invoice" style="font-size:2rem; display:block; margin-bottom:0.5rem; opacity:0.4;"></i>
+        No hay boletas generadas aún.
+    </p>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function generarReportePDF() {
+        const urlParams = new URLSearchParams(window.location.search);
+        let baseUrl = "{% url 'garaje:admin_solo_registros_relleno_pdf' %}";
+        if (urlParams.toString()) {
+            baseUrl += "?" + urlParams.toString();
+        }
+        window.open(baseUrl, '_blank');
+    }
+</script>
+{% endblock %}

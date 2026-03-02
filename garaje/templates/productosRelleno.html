@@ -1,0 +1,74 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Productos – Admin Relleno{% endblock %}
+{% block page_title %}Productos{% endblock %}
+
+{% block content %}
+
+<!-- Formulario de nuevo producto -->
+<div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; color: var(--color-blue-inst);">
+        <i class="fas fa-plus-circle me-2"></i>Agregar Producto
+    </h2>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
+            {% for field in form %}
+            <div>
+                <label
+                    style="font-size: 0.85rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.25rem;">
+                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top: 1.25rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
+                <i class="fas fa-save me-2"></i>Guardar
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Tabla de productos -->
+<div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">
+        <i class="fas fa-box me-2" style="color: #f6c23e;"></i>
+        Productos registrados
+        <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
+            ({{ productos.count }})
+        </span>
+    </h2>
+
+    {% if productos %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+                <tr style="background: var(--color-gray-light); text-align: left;">
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Tipo</th>
+                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                <tr style="border-bottom: 1px solid var(--border-color);">
+                    <td style="padding: 0.6rem 0.8rem; font-weight: 600;">{{ p.tipo }}</td>
+                    <td style="padding: 0.6rem 0.8rem; color: var(--color-gray-text);">{{ p.descripcion }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color: var(--color-gray-text); text-align: center; padding: 2rem 0;">
+        <i class="fas fa-box-open" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+        No hay productos registrados aún.
+    </p>
+    {% endif %}
+</div>
+
+{% endblock %}

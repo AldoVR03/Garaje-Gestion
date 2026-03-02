@@ -8,12 +8,151 @@
     <title>{% block title %}Gestión Garaje - Guardia{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'style.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ---- SIDEBAR TOGGLE: solo visible en móvil ---- */
+        .sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--color-blue-inst);
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            line-height: 1;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--color-gray-light);
+        }
+
+        /* ---- OVERLAY oscuro detrás del menú en móvil ---- */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 998;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        /* ---- Botón cerrar dentro del menú lateral (solo móvil) ---- */
+        .sidebar-close-btn {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--color-gray-text);
+            margin-left: auto;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .sidebar-close-btn:hover {
+            background: var(--color-gray-light);
+        }
+
+        /* ---- MÓVIL: ≤ 768px ---- */
+        @media (max-width: 768px) {
+
+            /* El sidebar se convierte en una barra top + panel lateral deslizable */
+            .sidebar {
+                width: 100% !important;
+                height: auto !important;
+                position: sticky !important;
+                top: 0;
+                flex-direction: row !important;
+                align-items: center;
+                padding: 0.75rem 1rem;
+                justify-content: space-between;
+                z-index: 1000;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+            }
+
+            /* Ocultar texto de rol en la barra top */
+            .sidebar-header .sidebar-role {
+                display: none;
+            }
+
+            .sidebar-header {
+                border-bottom: none !important;
+                padding: 0 !important;
+            }
+
+            /* El nav se convierte en panel lateral (drawer) */
+            .sidebar-nav {
+                display: block !important;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 75%;
+                max-width: 280px;
+                height: 100vh;
+                background: white;
+                box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+                padding: 1rem;
+                z-index: 999;
+                overflow-y: auto;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar-nav.open {
+                transform: translateX(0);
+            }
+
+            /* Ocultar logout del footer (está también en el nav) */
+            .sidebar-footer {
+                display: none !important;
+            }
+
+            /* Botón hamburguesa visible */
+            .sidebar-toggle {
+                display: flex;
+                align-items: center;
+            }
+
+            /* Botón cerrar del nav visible en móvil */
+            .sidebar-close-btn {
+                display: inline-block;
+            }
+
+            /* Main content sin margen izquierdo del sidebar */
+            .main-content {
+                margin-left: 0 !important;
+            }
+
+            /* Reducir padding del contenido en móvil */
+            .content-wrapper {
+                padding: 1rem !important;
+            }
+
+            /* Header de página más compacto */
+            .page-header {
+                padding: 0.75rem 1rem !important;
+            }
+
+            .header-title h1 {
+                font-size: 1.15rem;
+            }
+        }
+    </style>
 </head>
 
 <body>
+    <!-- Overlay: click para cerrar el menú lateral en móvil -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
     <div class="app-container">
-        <!-- SIDEBAR -->
+
+        <!-- ====== SIDEBAR ====== -->
         <aside class="sidebar">
+
+            <!-- Marca / logo -->
             <div class="sidebar-header">
                 <h2 class="sidebar-brand">GARAJE</h2>
                 {% if usuario %}
@@ -24,26 +163,49 @@
                 {% endif %}
             </div>
 
-            <nav class="sidebar-nav">
+            <!-- ☰ Solo aparece en móvil -->
+            <button class="sidebar-toggle" id="sidebarToggle" aria-label="Abrir menú">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Navegación (en desktop: columna fija; en móvil: drawer lateral) -->
+            <nav class="sidebar-nav" id="sidebarNav">
+
+                <!-- Botón cerrar — solo en móvil -->
+                <div style="display:flex; margin-bottom:1rem;">
+                    <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Cerrar menú">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
                 <a href="{% url 'garaje:homeGuardia' %}"
                     class="nav-item {% if request.resolver_match.url_name == 'homeGuardia' %}active{% endif %}">
-                    <i class="fas fa-gate me-2"></i> Control Salidas
+                    <i class="fas fa-shield-alt me-2"></i> Control Salidas
                 </a>
 
                 <a href="{% url 'garaje:historial_salidas' %}"
                     class="nav-item {% if request.resolver_match.url_name == 'historial_salidas' %}active{% endif %}">
                     <i class="fas fa-history me-2"></i> Historial Salidas
                 </a>
+
+                <!-- Logout accesible en el drawer (solo móvil lo usa) -->
+                <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                    <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
+                        <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
+                    </a>
+                </div>
             </nav>
 
+            <!-- Logout normal del sidebar (desktop) -->
             <div class="sidebar-footer">
                 <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
                     <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
                 </a>
             </div>
+
         </aside>
 
-        <!-- MAIN CONTENT -->
+        <!-- ====== MAIN CONTENT ====== -->
         <main class="main-content">
             <header class="page-header">
                 <div class="header-title">
@@ -55,7 +217,45 @@
                 {% block content %}{% endblock %}
             </div>
         </main>
-    </div>
+
+    </div><!-- /.app-container -->
+
+    <script>
+        var toggle = document.getElementById('sidebarToggle');
+        var nav = document.getElementById('sidebarNav');
+        var overlay = document.getElementById('sidebarOverlay');
+        var closeBtn = document.getElementById('sidebarCloseBtn');
+
+        function openSidebar() {
+            nav.classList.add('open');
+            overlay.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSidebar() {
+            nav.classList.remove('open');
+            overlay.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        toggle.addEventListener('click', function () {
+            if (nav.classList.contains('open')) {
+                closeSidebar();
+            } else {
+                openSidebar();
+            }
+        });
+
+        closeBtn.addEventListener('click', closeSidebar);
+        overlay.addEventListener('click', closeSidebar);
+
+        // Cerrar al agrandar la ventana a desktop
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 768) {
+                closeSidebar();
+            }
+        });
+    </script>
 </body>
 
 </html>

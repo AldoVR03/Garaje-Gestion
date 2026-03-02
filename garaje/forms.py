@@ -8,6 +8,8 @@ class UsuarioForm(forms.ModelForm):
         ('Conductor', 'Conductor'),
         ('Supervisor', 'Supervisor'),
         ('Guardia', 'Guardia'),
+        ('Mantenedor', 'Mantenedor'),
+        ('Admin relleno', 'Admin Relleno'),
     ]
     
     rol = forms.ChoiceField(choices=ROL_CHOICES, widget=forms.Select)
@@ -45,10 +47,30 @@ class VehiculoForm(forms.ModelForm):
     class Meta:
         model = Vehiculo
         fields = ['patente','modelo','marca','vehiculoTipo', 'propietario', 'departamento', 'año', 'color', 'motor', 'chasisVIN', 'tasacion', 'codigo']
-    
+        widgets = {
+            'tasacion': forms.NumberInput(attrs={
+                'placeholder': 'Ej: 15000000',
+                'min': '0',
+                'class': 'form-control',
+                'id': 'id_tasacion',
+            }),
+        }
+        labels = {
+            'tasacion': 'Tasación ($)',
+        }
+
     def clean_patente(self):
         patente = self.cleaned_data.get('patente', '')
         return patente.upper()
+
+    def clean_tasacion(self):
+        """Acepta el valor numérico y lo valida como entero positivo."""
+        valor = self.cleaned_data.get('tasacion')
+        if valor is None:
+            return 0
+        if valor < 0:
+            raise forms.ValidationError("La tasación no puede ser negativa.")
+        return valor
 
 class DocumentoForm(forms.ModelForm):
     class Meta:
@@ -107,6 +129,9 @@ class RegistroSalidaForm(forms.ModelForm):
             self.fields[field].widget.attrs['class'] = 'form-control'
         # Make image optional for simulation
         self.fields['imagen_panel'].required = False
+        # Kilometraje is set automatically from vehicle's current odometer
+        self.fields['kilometraje'].required = False
+        self.fields['kilometraje'].initial = 0
 
 from django.utils import timezone
 
@@ -152,3 +177,110 @@ class ReporteUsoForm(forms.Form):
         # Specific width for year
         # self.fields['anio'].widget.attrs['style'] += ' width: 100px;' # ChoiceField doesn't need width restriction as strictly
 
+
+from .models import ChecklistSolicitud
+
+class ChecklistForm(forms.ModelForm):
+    class Meta:
+        model = ChecklistSolicitud
+        fields = ['luces_ok', 'frenos_ok', 'neumaticos_ok', 'motor_ok', 'carroceria_ok', 'observaciones']
+        labels = {
+            'luces_ok': 'Luces en buen estado',
+            'frenos_ok': 'Frenos funcionando correctamente',
+            'neumaticos_ok': 'Neumáticos en buen estado',
+            'motor_ok': 'Motor sin anomalías',
+            'carroceria_ok': 'Carrocería sin daños visibles',
+            'observaciones': 'Observaciones (opcional)',
+        }
+        widgets = {
+            'observaciones': forms.Textarea(attrs={'rows': 3, 'placeholder': 'Describa cualquier anomalía encontrada...'}),
+        }
+
+
+# ─── Formularios del módulo Relleno ───────────────────────────────────────────
+
+from .models import Empresa, VehiculoRelleno, Producto, RegistroRelleno
+
+
+class EmpresaForm(forms.ModelForm):
+    class Meta:
+        model = Empresa
+        fields = ['nombre_razon', 'razon_social', 'rut', 'giro', 'direccion', 'region', 'ciudad', 'pais', 'fono']
+        widgets = {
+            'rut': forms.TextInput(attrs={
+                'id': 'id_empresa_rut',
+                'maxlength': '18',
+                'placeholder': 'Ej: 76.123.456-7',
+                'autocomplete': 'off',
+            })
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+    def clean_rut(self):
+        """Normaliza el RUT: quita puntos, agrega formato XX.XXX.XXX-X."""
+        rut = self.cleaned_data.get('rut', '').strip()
+        # Elimina puntos y espacios, convierte a mayúsculas
+        rut = rut.replace('.', '').replace(' ', '').upper()
+        if len(rut) < 2 or len(rut) > 18:
+            raise forms.ValidationError("RUT inválido (máximo 18 caracteres).")
+        if '-' not in rut:
+            raise forms.ValidationError("RUT inválido. Debe incluir guion (ej: 76123456-7).")
+        partes = rut.split('-', 1)
+        cuerpo, dv = partes[0], partes[1]
+        if not cuerpo.isdigit():
+            raise forms.ValidationError("La parte numérica del RUT solo debe contener dígitos.")
+        # Formatear cuerpo con puntos cada 3 dígitos desde la derecha
+        cuerpo_fmt = ''
+        for i, ch in enumerate(reversed(cuerpo)):
+            if i > 0 and i % 3 == 0:
+                cuerpo_fmt = '.' + cuerpo_fmt
+            cuerpo_fmt = ch + cuerpo_fmt
+        return f"{cuerpo_fmt}-{dv}"
+
+
+class VehiculoRellenoForm(forms.ModelForm):
+    class Meta:
+        model = VehiculoRelleno
+        fields = ['patente', 'patente_acople', 'tipo_camion', 'largo', 'tamanio', 'numero_ejes', 'estado']
+        widgets = {
+            'largo': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+            'numero_ejes': forms.NumberInput(attrs={'min': '1'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+
+class ProductoForm(forms.ModelForm):
+    class Meta:
+        model = Producto
+        fields = ['tipo', 'descripcion']
+        widgets = {
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+
+class RegistroRellenoForm(forms.ModelForm):
+    class Meta:
+        model = RegistroRelleno
+        fields = ['vehiculo', 'empresa', 'producto', 'pesaje', 'tipo_movimiento', 'fecha_hora']
+        widgets = {
+            'fecha_hora': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+            'pesaje': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'

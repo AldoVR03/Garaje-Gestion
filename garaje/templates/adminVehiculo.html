@@ -256,7 +256,26 @@
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        // Keep UPPERCASE logic if form is present (it is not here anymore, but good to keep if creating creates a form here later)
+        // Formato moneda para el campo tasación
+        var tasacionInput = document.getElementById('id_tasacion');
+        if (tasacionInput) {
+            // Insertar vista previa debajo del input
+            var preview = document.createElement('small');
+            preview.style.cssText = 'display:block; margin-top:4px; color:#0056b3; font-weight:600; font-size:0.95rem;';
+            tasacionInput.parentNode.insertBefore(preview, tasacionInput.nextSibling);
+
+            function actualizarPreview() {
+                var valor = parseInt(tasacionInput.value, 10);
+                if (!isNaN(valor) && valor >= 0) {
+                    preview.textContent = '$ ' + valor.toLocaleString('es-CL');
+                } else {
+                    preview.textContent = '';
+                }
+            }
+
+            tasacionInput.addEventListener('input', actualizarPreview);
+            actualizarPreview(); // Por si se carga con valor existente
+        }
     });
 </script>
 {% endblock %}

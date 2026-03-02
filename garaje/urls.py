@@ -22,6 +22,8 @@ urlpatterns = [
     path('solicitudesAdmin/gestionar/<int:id>/', views.gestionar_solicitud, name='gestionar_solicitud'),
     path('reporteUso/', views.reporte_uso, name='reporte_uso'),
     path('reporteUso/pdf/', views.reporte_uso_pdf, name='reporte_uso_pdf'),
+    path('admin_registros_relleno/', views.admin_solo_registros_relleno, name='admin_solo_registros_relleno'),
+    path('admin_registros_relleno/pdf/', views.admin_solo_registros_relleno_pdf, name='admin_solo_registros_relleno_pdf'),
     # Admin Relleno URLs
     path('homeAdminRelleno/', views.homeAdminRelleno, name='homeAdminRelleno'),
     path('relleno/empresas/', views.admin_relleno_empresas, name='admin_relleno_empresas'),
@@ -29,6 +31,8 @@ urlpatterns = [
     path('relleno/productos/', views.admin_relleno_productos, name='admin_relleno_productos'),
     path('relleno/registros/', views.admin_relleno_registros, name='admin_relleno_registros'),
     path('relleno/registros/pdf/', views.admin_relleno_registros_pdf, name='admin_relleno_registros_pdf'),
+    path('relleno/boletas/', views.admin_relleno_boletas, name='admin_relleno_boletas'),
+    path('relleno/boletas/<int:id>/pdf/', views.boleta_relleno_pdf, name='boleta_relleno_pdf'),
     # Funcionario URLs
     path('homeFuncionario/', views.homeFuncionario, name='homeFuncionario'),
     path('vehiculosFuncionario/', views.vehiculos_funcionario, name='vehiculos_funcionario'),

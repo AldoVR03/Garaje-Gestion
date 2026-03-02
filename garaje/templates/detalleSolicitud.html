@@ -101,7 +101,7 @@
                         <span style="color: var(--color-gray-text);">Recorrido:</span>
                         {% if solicitud.kilometraje_llegada and solicitud.kilometraje_salida %}
                         <strong style="color: var(--color-success);">
-                            {{ solicitud.kilometraje_llegada|sub:solicitud.kilometraje_salida }} km
+                            {{ solicitud.km_recorrido }} km
                         </strong>
                         {% else %}
                         <span>---</span>

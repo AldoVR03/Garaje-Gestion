@@ -48,6 +48,10 @@
                     class="nav-item {% if 'reporte-uso' in request.path %}active{% endif %}">
                     <i class="fas fa-chart-pie me-2"></i> Rep. Uso
                 </a>
+                <a href="{% url 'garaje:admin_solo_registros_relleno' %}"
+                    class="nav-item {% if 'admin_registros_relleno' in request.path %}active{% endif %}">
+                    <i class="fas fa-truck-loading me-2"></i> Reg. Relleno
+                </a>
             </nav>
 
             <div class="sidebar-footer">

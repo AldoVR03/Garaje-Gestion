@@ -14,39 +14,33 @@
                 <table>
                     <thead>
                         <tr>
+                            <th>#</th>
                             <th>Fecha</th>
                             <th>Vehículo</th>
                             <th>Usuario Responsable</th>
-                            <th>Descripción</th>
-                            <th>Documento Mantención</th>
-                            <th>Factura</th>
+                            <th>Tipo</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for mantencion in mantenciones %}
                         <tr>
-                            <td><strong>{{ mantencion.fecha|default:"-" }}</strong></td>
-                            <td>{{ mantencion.vehiculo.patente }}</td>
-                            <td>{{ mantencion.usuario.nombre }} <span
-                                    style="color: var(--text-secondary); font-size: 0.9em;">({{ mantencion.usuario.rut
-                                    }})</span></td>
-                            <td>{{ mantencion.descripcion|default:"-" }}</td>
-                            <td class="text-center">
-                                {% if mantencion.documento_mantencion %}
-                                <a href="{{ mantencion.documento_mantencion.url }}" target="_blank"
-                                    class="badge badge-warning" style="text-decoration: none;">
-                                    <i class="fas fa-file-alt"></i> Ver Documento
-                                </a>
-                                {% else %}
-                                <span style="color: var(--text-secondary);">-</span>
-                                {% endif %}
+                            <td style="color: var(--text-secondary); font-size: 0.9em;">{{ forloop.counter }}</td>
+                            <td style="white-space: nowrap;">{{ mantencion.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                            <td><strong>{{ mantencion.vehiculo.patente }}</strong></td>
+                            <td>{{ mantencion.usuario.nombre }}
+                                <span style="color: var(--text-secondary); font-size: 0.9em;">
+                                    {{ mantencion.usuario.rut }}
+                                </span>
                             </td>
-                            <td class="text-center">
-                                {% if mantencion.factura_mantencion %}
-                                <a href="{{ mantencion.factura_mantencion.url }}" target="_blank"
-                                    class="badge badge-info" style="text-decoration: none;">
-                                    <i class="fas fa-file-invoice-dollar"></i> Ver Factura
-                                </a>
+                            <td>
+                                {% if mantencion.tipo_mantencion == 'CORRECTIVA' %}
+                                <span class="badge badge-danger">
+                                    <i class="fas fa-wrench"></i> Correctiva
+                                </span>
+                                {% elif mantencion.tipo_mantencion == 'PREVENTIVA' %}
+                                <span class="badge badge-info">
+                                    <i class="fas fa-shield-alt"></i> Preventiva
+                                </span>
                                 {% else %}
                                 <span style="color: var(--text-secondary);">-</span>
                                 {% endif %}
@@ -54,7 +48,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" style="text-align: center; padding: 3rem;">
+                            <td colspan="5" style="text-align: center; padding: 3rem;">
                                 <i class="fas fa-tools"
                                     style="font-size: 2rem; color: var(--color-gray-medium); margin-bottom: 1rem;"></i>
                                 <div style="color: var(--color-gray-text);">No hay registros de mantenciones.</div>

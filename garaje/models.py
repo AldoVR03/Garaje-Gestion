@@ -32,15 +32,18 @@ class Vehiculo(models.Model):
     motor = models.CharField(max_length=50)
     chasisVIN = models.CharField(max_length=50)
     codigo = models.CharField(max_length=50)
-    tasacion = models.IntegerField()
+    tasacion = models.BigIntegerField(default=0)
     estado_choices = [
         ('DISPONIBLE', 'Disponible'),
         ('NO_DISPONIBLE', 'No Disponible'),
         ('EN_USO', 'En Uso'),
         ('FALTA_DOCUMENTACION', 'Falta de Documentación'),
+        ('EN_MANTENCION', 'En Mantención'),
     ]
     estado = models.CharField(max_length=20, choices=estado_choices, default='FALTA_DOCUMENTACION')
+    ultima_mantencion = models.DateField(null=True, blank=True)
     fecha_cambio_estado = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    kilometraje_actual = models.IntegerField(null=True, blank=True)  # Odómetro actual del vehículo
 
     def check_documentacion(self):
         """
@@ -85,6 +88,8 @@ class Usuario_ClaveUnica(models.Model):
         ('Supervisor', 'Supervisor'),
         ('Guardia', 'Guardia'),
         ('Admin', 'Administrador'),
+        ('Mantenedor', 'Mantenedor'),
+        ('Admin relleno', 'Admin Relleno'),
     ]
     rol = models.CharField(max_length=50, choices=rol_choices)
     nombre = models.CharField(max_length=50)
@@ -207,11 +212,145 @@ def update_vehicle_status(sender, instance, **kwargs):
         instance.vehiculo.check_documentacion()
 
 class Mantencion(models.Model):
+    tipo_choices = [
+        ('CORRECTIVA', 'Correctiva'),
+        ('PREVENTIVA', 'Preventiva'),
+    ]
+    tipo_mantencion = models.CharField(max_length=20, choices=tipo_choices, null=True, blank=True)
     documento_mantencion = models.FileField(upload_to='mantencion/', null=True, blank=True)
     factura_mantencion = models.FileField(upload_to='factura_mantencion/', null=True, blank=True)
     fecha = models.DateField(null=True, blank=True)
     descripcion = models.TextField(max_length=200, null=True, blank=True)
-    
+    fecha_creacion = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+
     #fk
     vehiculo = models.ForeignKey(Vehiculo, on_delete=models.CASCADE)
     usuario = models.ForeignKey(Usuario_ClaveUnica, on_delete=models.CASCADE)
+
+
+class ChecklistSolicitud(models.Model):
+    """Checklist que rellena el Funcionario cuando su solicitud es APROBADA."""
+    solicitud = models.OneToOneField(Solicitud, on_delete=models.CASCADE, related_name='checklist')
+    luces_ok = models.BooleanField(default=True)
+    frenos_ok = models.BooleanField(default=True)
+    neumaticos_ok = models.BooleanField(default=True)
+    motor_ok = models.BooleanField(default=True)
+    carroceria_ok = models.BooleanField(default=True)
+    observaciones = models.TextField(blank=True, default='')
+    fecha_checklist = models.DateTimeField(auto_now_add=True)
+    tiene_falla = models.BooleanField(default=False)  # True si algún ítem fue marcado como malo
+
+    def __str__(self):
+        return f"Checklist #{self.solicitud.id} - {'FALLA' if self.tiene_falla else 'OK'}"
+
+
+class AlertaMantencion(models.Model):
+    """Alerta generada automáticamente cuando un checklist detecta una falla."""
+    vehiculo = models.ForeignKey(Vehiculo, on_delete=models.CASCADE, related_name='alertas_mantencion')
+    checklist = models.ForeignKey(ChecklistSolicitud, on_delete=models.SET_NULL, null=True, blank=True)
+    descripcion = models.TextField()
+    resuelta = models.BooleanField(default=False)
+    fecha_alerta = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Alerta {self.vehiculo.patente} - {'Resuelta' if self.resuelta else 'Pendiente'}"
+
+
+# ─────────────────────────────────────────────────────────────
+# Modelos para el módulo de Relleno (rol Admin relleno)
+# ─────────────────────────────────────────────────────────────
+
+class Empresa(models.Model):
+    """Empresa transportista."""
+    nombre_razon = models.CharField(max_length=150, verbose_name='Empresa')
+    razon_social = models.CharField(max_length=150, blank=True, null=True, verbose_name='Razón Social')
+    rut = models.CharField(max_length=20, unique=True, verbose_name='RUT empresa')
+    giro = models.CharField(max_length=200, verbose_name='Giro')
+    direccion = models.CharField(max_length=200, verbose_name='Dirección')
+    region = models.CharField(max_length=100, verbose_name='Región')
+    pais = models.CharField(max_length=100, default='Chile', verbose_name='País')
+    ciudad = models.CharField(max_length=100, verbose_name='Ciudad')
+    fono = models.CharField(max_length=20, verbose_name='Fono')
+
+    def __str__(self):
+        return f"{self.nombre_razon} ({self.rut})"
+
+    class Meta:
+        verbose_name = 'Empresa'
+        verbose_name_plural = 'Empresas'
+
+
+class VehiculoRelleno(models.Model):
+    """Camión / vehículo de relleno."""
+    ESTADO_CHOICES = [
+        ('ACTIVO', 'Activo'),
+        ('INACTIVO', 'Inactivo'),
+    ]
+
+    patente = models.CharField(max_length=10, unique=True, verbose_name='Patente')
+    patente_acople = models.CharField(max_length=10, blank=True, null=True, verbose_name='Patente acople')
+    tipo_camion = models.CharField(max_length=100, verbose_name='Tipo de camión')
+    largo = models.DecimalField(max_digits=6, decimal_places=2, verbose_name='Largo (m)')
+    tamanio = models.CharField(max_length=50, verbose_name='Tamaño')
+    numero_ejes = models.PositiveSmallIntegerField(verbose_name='N° ejes')
+    estado = models.CharField(max_length=10, choices=ESTADO_CHOICES, default='ACTIVO', verbose_name='Estado')
+
+    def __str__(self):
+        return self.patente
+
+    class Meta:
+        verbose_name = 'Vehículo Relleno'
+        verbose_name_plural = 'Vehículos Relleno'
+
+
+class Producto(models.Model):
+    """Tipo de producto transportado."""
+    tipo = models.CharField(max_length=100, verbose_name='Tipo')
+    descripcion = models.TextField(verbose_name='Descripción')
+
+    def __str__(self):
+        return self.tipo
+
+    class Meta:
+        verbose_name = 'Producto'
+        verbose_name_plural = 'Productos'
+
+
+class RegistroRelleno(models.Model):
+    """Registro de entrada/salida de vehículos de relleno."""
+    MOVIMIENTO_CHOICES = [
+        ('ENTRADA', 'Entrada'),
+        ('SALIDA', 'Salida'),
+    ]
+
+    vehiculo = models.ForeignKey(VehiculoRelleno, on_delete=models.CASCADE, verbose_name='Vehículo')
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, verbose_name='Empresa')
+    producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Producto')
+    pesaje = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Pesaje (ton)')
+    tipo_movimiento = models.CharField(max_length=10, choices=MOVIMIENTO_CHOICES, verbose_name='Entrada / Salida')
+    fecha_hora = models.DateTimeField(verbose_name='Fecha y hora')
+
+    def __str__(self):
+        return f"{self.tipo_movimiento} - {self.vehiculo.patente} ({self.fecha_hora:%d/%m/%Y %H:%M})"
+
+    class Meta:
+        verbose_name = 'Registro Relleno'
+        verbose_name_plural = 'Registros Relleno'
+        ordering = ['-fecha_hora']
+
+class BoletaRelleno(models.Model):
+    """Boleta autogenerada al registrar una salida."""
+    registro_salida = models.OneToOneField(RegistroRelleno, on_delete=models.CASCADE, related_name='boleta', verbose_name='Registro de Salida')
+    conductor = models.CharField(max_length=150, verbose_name='Conductor')
+    peso_entrada = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Pesaje Entrada (ton)')
+    peso_salida = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Pesaje Salida (ton)')
+    peso_neto = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Pesaje Neto (ton)')
+    fecha_generacion = models.DateTimeField(auto_now_add=True, verbose_name='Fecha de Generación')
+
+    def __str__(self):
+        return f"Boleta #{self.id} - {self.registro_salida.vehiculo.patente}"
+
+    class Meta:
+        verbose_name = 'Boleta Relleno'
+        verbose_name_plural = 'Boletas Relleno'
+        ordering = ['-fecha_generacion']

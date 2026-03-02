@@ -72,4 +72,24 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var tasacionInput = document.getElementById('id_tasacion');
+        if (tasacionInput) {
+            var preview = document.createElement('small');
+            preview.style.cssText = 'display:block; margin-top:4px; color:#0056b3; font-weight:600; font-size:0.95rem;';
+            tasacionInput.parentNode.insertBefore(preview, tasacionInput.nextSibling);
+
+            function actualizarPreview() {
+                var valor = parseInt(tasacionInput.value, 10);
+                preview.textContent = (!isNaN(valor) && valor >= 0)
+                    ? '$ ' + valor.toLocaleString('es-CL')
+                    : '';
+            }
+            tasacionInput.addEventListener('input', actualizarPreview);
+            actualizarPreview();
+        }
+    });
+</script>
 {% endblock %}

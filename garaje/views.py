@@ -175,8 +175,8 @@ def vehiculos_funcionario(request):
     
     usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
     
-    # Get all vehicles, excluding those with missing documentation
-    vehiculos = Vehiculo.objects.exclude(estado='FALTA_DOCUMENTACION')
+    # Get all vehicles, excluding those with missing documentation or in maintenance
+    vehiculos = Vehiculo.objects.exclude(estado__in=['FALTA_DOCUMENTACION', 'EN_MANTENCION'])
     
     # Get assignment info to show who has the vehicle
     from .models import Vehiculo_Asignado
@@ -221,8 +221,8 @@ def vehiculos_representante(request):
     if usuario.rol != 'Funcionario-representante':
         return redirect('garaje:inicio')
     
-    # Get all vehicles, excluding those with missing documentation
-    vehiculos = Vehiculo.objects.exclude(estado='FALTA_DOCUMENTACION')
+    # Get all vehicles, excluding those with missing documentation or in maintenance
+    vehiculos = Vehiculo.objects.exclude(estado__in=['FALTA_DOCUMENTACION', 'EN_MANTENCION'])
     
     # Get assignment info to show who has the vehicle
     from .models import Vehiculo_Asignado
@@ -381,13 +381,18 @@ def homeAdminRelleno(request):
 
 # ─── Vistas CRUD del módulo Relleno ──────────────────────────────────────────
 
-def _check_relleno(request):
+def _check_relleno(request, allow_admin=False):
     """Helper: verifica sesión y rol Admin relleno. Devuelve (usuario, redirect_response)."""
     usuario_id = request.session.get('usuario_id')
     if not usuario_id:
         return None, redirect('garaje:inicio')
     usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
-    if usuario.rol != 'Admin relleno':
+    
+    roles_permitidos = ['Admin relleno']
+    if allow_admin:
+        roles_permitidos.append('Admin')
+        
+    if usuario.rol not in roles_permitidos:
         return None, redirect('garaje:inicio')
     return usuario, None
 
@@ -484,7 +489,7 @@ def admin_relleno_registros(request):
     from .models import RegistroRelleno, Empresa, Producto
     from .forms import RegistroRellenoForm
     from django.utils import timezone as tz
-    usuario, redir = _check_relleno(request)
+    usuario, redir = _check_relleno(request, allow_admin=True)
     if redir:
         return redir
 
@@ -496,23 +501,30 @@ def admin_relleno_registros(request):
 
         if accion == 'salida_rapida':
             # Salida rápida desde el modal: construimos el registro directamente
-            from .models import VehiculoRelleno
+            from .models import VehiculoRelleno, BoletaRelleno
+            from decimal import Decimal
             vehiculo_id = request.POST.get('vehiculo_id')
-            empresa_id  = request.POST.get('empresa_id')
-            producto_id = request.POST.get('producto_id') or None
+            conductor_nombre = request.POST.get('conductor')
             pesaje_raw  = request.POST.get('pesaje', '0').replace(',', '.')
             try:
                 vehiculo = VehiculoRelleno.objects.get(id=vehiculo_id)
-                empresa  = Empresa.objects.get(id=empresa_id)
-                producto = Producto.objects.get(id=producto_id) if producto_id else None
-                pesaje   = float(pesaje_raw)
+                pesaje   = Decimal(pesaje_raw)
 
                 # Verificar que el vehículo está realmente en patio
-                ids_patio = {d['vehiculo'].id for d in _vehiculos_en_patio()}
-                if vehiculo.id not in ids_patio:
+                vehiculos_patio = _vehiculos_en_patio()
+                dict_vehiculo_patio = next((item for item in vehiculos_patio if item['vehiculo'].id == vehiculo.id), None)
+                
+                if not dict_vehiculo_patio:
                     error_msg = f"El vehículo {vehiculo.patente} no tiene una entrada activa."
                 else:
-                    RegistroRelleno.objects.create(
+                    ultimo_registro = dict_vehiculo_patio['ultimo_registro']
+                    empresa = ultimo_registro.empresa
+                    producto = ultimo_registro.producto
+                    
+                    peso_entrada = ultimo_registro.pesaje
+                    peso_neto = peso_entrada - pesaje
+                    
+                    registro_salida = RegistroRelleno.objects.create(
                         vehiculo=vehiculo,
                         empresa=empresa,
                         producto=producto,
@@ -520,6 +532,16 @@ def admin_relleno_registros(request):
                         tipo_movimiento='SALIDA',
                         fecha_hora=tz.now(),
                     )
+                    
+                    if conductor_nombre:
+                        BoletaRelleno.objects.create(
+                            registro_salida=registro_salida,
+                            conductor=conductor_nombre,
+                            peso_entrada=peso_entrada,
+                            peso_salida=pesaje,
+                            peso_neto=peso_neto
+                        )
+                    
                     return redirect('garaje:admin_relleno_registros')
             except Exception as exc:
                 error_msg = f"Error al registrar salida: {exc}"
@@ -584,9 +606,9 @@ def admin_relleno_registros(request):
 def admin_relleno_registros_pdf(request):
     from .models import RegistroRelleno
     from fpdf import FPDF
-    import pytz
+    from django.utils import timezone
     
-    usuario, redir = _check_relleno(request)
+    usuario, redir = _check_relleno(request, allow_admin=True)
     if redir:
         return redir
 
@@ -643,26 +665,265 @@ def admin_relleno_registros_pdf(request):
     
     # Table Body
     pdf.set_font('helvetica', '', 10)
-    
-    # Needs to handle timezone for display
-    santiago_tz = pytz.timezone('America/Santiago')
 
     for r in registros:
-        fecha_local = r.fecha_hora.astimezone(santiago_tz)
+        fecha_local = timezone.localtime(r.fecha_hora)
         fecha_str = fecha_local.strftime("%d/%m/%Y %H:%M")
         
         pdf.cell(40, 7, fecha_str, border=1)
-        pdf.cell(30, 7, r.tipo_movimiento, border=1)
-        pdf.cell(35, 7, r.vehiculo.patente, border=1)
-        pdf.cell(70, 7, r.empresa.nombre_razon[:35], border=1) # Truncate long names
+        pdf.cell(30, 7, str(r.tipo_movimiento), border=1)
+        pdf.cell(35, 7, str(r.vehiculo.patente), border=1)
+        pdf.cell(70, 7, str(r.empresa.nombre_razon)[:35], border=1) # Truncate long names
         
-        producto_str = r.producto.tipo if r.producto else "—"
+        producto_str = str(r.producto.tipo) if r.producto else "-"
         pdf.cell(60, 7, producto_str[:30], border=1)
         pdf.cell(30, 7, f"{r.pesaje:.0f}", border=1, new_x="LMARGIN", new_y="NEXT")
 
     from django.http import HttpResponse    
     response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
     response['Content-Disposition'] = 'attachment; filename="reporte_registros_relleno.pdf"'
+    
+    return response
+
+def admin_relleno_boletas(request):
+    from .models import BoletaRelleno
+    usuario, redir = _check_relleno(request, allow_admin=True)
+    if redir:
+        return redir
+
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    
+    boletas = BoletaRelleno.objects.all().select_related('registro_salida__vehiculo', 'registro_salida__empresa', 'registro_salida__producto').order_by('-fecha_generacion')
+    
+    if fecha_inicio:
+        boletas = boletas.filter(fecha_generacion__gte=fecha_inicio)
+    if fecha_fin:
+        boletas = boletas.filter(fecha_generacion__lte=f"{fecha_fin} 23:59:59")
+        
+    boletas = boletas[:100]
+
+    return render(request, 'boletasRelleno.html', {
+        'usuario': usuario,
+        'boletas': boletas,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+    })
+
+def boleta_relleno_pdf(request, id):
+    from .models import BoletaRelleno
+    from fpdf import FPDF
+    from django.utils import timezone
+    from django.http import HttpResponse
+
+    usuario, redir = _check_relleno(request, allow_admin=True)
+    if redir:
+        return redir
+
+    boleta = get_object_or_404(BoletaRelleno, id=id)
+
+    class PDF(FPDF):
+        def header(self):
+            pass
+
+        def footer(self):
+            pass
+            
+        def print_ticket(self, title):
+            # Ticket Header
+            self.set_font('helvetica', 'B', 14)
+            self.cell(0, 8, 'BOLETA DE RELLENO', border=False, new_x="LMARGIN", new_y="NEXT", align='C')
+            self.set_font('helvetica', 'B', 11)
+            self.cell(0, 6, title, border=False, new_x="LMARGIN", new_y="NEXT", align='C')
+            self.ln(4)
+            
+            # Formateo de fecha
+            fecha_local = timezone.localtime(boleta.fecha_generacion)
+            fecha_str = fecha_local.strftime("%d/%m/%Y")
+            hora_str = fecha_local.strftime("%H:%M")
+            producto_str = str(boleta.registro_salida.producto.tipo) if boleta.registro_salida.producto else "Sin especificar"
+            
+            # Dimensiones de la tabla
+            w_col1 = 45
+            w_col2 = 100
+            h_row = 7
+            
+            # Centrar la tabla (Página A4 width = 210, márgenes = 10 -> ancho útil = 190. Ancho tabla = 145)
+            offset = (190 - (w_col1 + w_col2)) / 2
+            
+            self.set_font('helvetica', '', 10)
+            # Formatear pesos omitiendo '.00'
+            def format_peso(peso):
+                peso_str = f"{peso:.2f}"
+                if peso_str.endswith(".00"):
+                    return f"{peso:.0f}"
+                return peso_str.replace('.', ',')
+
+            p_ent = format_peso(boleta.peso_entrada)
+            p_sal = format_peso(boleta.peso_salida)
+            p_net = format_peso(boleta.peso_neto)
+
+            filas = [
+                ('N° Boleta', str(boleta.id)),
+                ('Fecha / Hora', f"{fecha_str} {hora_str}"),
+                ('Patente', str(boleta.registro_salida.vehiculo.patente)),
+                ('Empresa', str(boleta.registro_salida.empresa.nombre_razon)),
+                ('Conductor', str(boleta.conductor)),
+                ('Pesaje Entrada (T)', p_ent),
+                ('Pesaje Salida (T)', p_sal),
+                ('Peso Neto (T)', p_net),
+            ]
+            
+            for index, (label, valor) in enumerate(filas):
+                self.set_x(10 + offset)
+                self.set_font('helvetica', 'B', 10)
+                self.cell(w_col1, h_row, label, border=1)
+                
+                # Resaltar el peso neto
+                if index == 7:
+                    self.set_font('helvetica', 'B', 10)
+                else:
+                    self.set_font('helvetica', '', 10)
+                    
+                self.cell(w_col2, h_row, valor, border=1, new_x="LMARGIN", new_y="NEXT")
+
+    pdf = PDF(orientation="P") # Portrait
+    pdf.add_page()
+    
+    # Imprimir arriba
+    pdf.print_ticket("COPIA PORTERÍA")
+    
+    # Línea de corte
+    pdf.set_draw_color(180, 180, 180)
+    pdf.set_line_width(0.5)
+    pdf.line(10, 140, 200, 140)
+    pdf.set_draw_color(0, 0, 0)
+    pdf.set_line_width(0.2)
+    
+    pdf.set_y(148)
+    
+    # Imprimir abajo
+    pdf.print_ticket("COPIA CONDUCTOR")
+
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="boleta_relleno_{boleta.id}.pdf"'
+    
+    return response
+
+
+def admin_solo_registros_relleno(request):
+    from .models import BoletaRelleno
+    usuario, redir = _check_relleno(request, allow_admin=True)
+    if redir:
+        return redir
+        
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    
+    boletas = BoletaRelleno.objects.all().select_related('registro_salida__vehiculo', 'registro_salida__empresa', 'registro_salida__producto').order_by('-id')
+    
+    if fecha_inicio:
+        boletas = boletas.filter(fecha_generacion__gte=fecha_inicio)
+    if fecha_fin:
+        boletas = boletas.filter(fecha_generacion__lte=f"{fecha_fin} 23:59:59")
+        
+    boletas = boletas[:100]
+    
+    return render(request, 'adminRegistrosRelleno.html', {
+        'usuario': usuario,
+        'boletas': boletas,
+        'fecha_inicio': fecha_inicio,
+        'fecha_fin': fecha_fin,
+    })
+
+def admin_solo_registros_relleno_pdf(request):
+    from .models import BoletaRelleno
+    from fpdf import FPDF
+    from django.utils import timezone
+    
+    usuario, redir = _check_relleno(request, allow_admin=True)
+    if redir:
+        return redir
+
+    fecha_inicio = request.GET.get('fecha_inicio')
+    fecha_fin = request.GET.get('fecha_fin')
+    
+    boletas = BoletaRelleno.objects.all().select_related('registro_salida__vehiculo', 'registro_salida__empresa', 'registro_salida__producto').order_by('-id')
+    
+    if fecha_inicio:
+        boletas = boletas.filter(fecha_generacion__gte=fecha_inicio)
+    if fecha_fin:
+        boletas = boletas.filter(fecha_generacion__lte=f"{fecha_fin} 23:59:59")
+        
+    class PDF(FPDF):
+        def header(self):
+            self.set_font('helvetica', 'B', 15)
+            self.cell(0, 10, 'Reporte de Boletas de Relleno', border=False, new_x="LMARGIN", new_y="NEXT", align='C')
+            self.ln(5)
+
+        def footer(self):
+            self.set_y(-15)
+            self.set_font('helvetica', 'I', 8)
+            self.cell(0, 10, f'Página {self.page_no()}/{{nb}}', align='C')
+
+    pdf = PDF(orientation="L") # Landscape
+    pdf.alias_nb_pages()
+    pdf.add_page()
+    pdf.set_font('helvetica', '', 12)
+
+    # Filtros Aplicados
+    pdf.set_font('helvetica', 'B', 12)
+    pdf.cell(0, 10, 'Filtros Aplicados:', new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font('helvetica', '', 10)
+    if fecha_inicio or fecha_fin:
+        if fecha_inicio:
+            pdf.cell(0, 6, f"Desde: {fecha_inicio}", new_x="LMARGIN", new_y="NEXT")
+        if fecha_fin:
+            pdf.cell(0, 6, f"Hasta: {fecha_fin}", new_x="LMARGIN", new_y="NEXT")
+    else:
+        pdf.cell(0, 6, "Ninguno (Mostrando todas las boletas recientes)", new_x="LMARGIN", new_y="NEXT")
+    
+    pdf.cell(0, 6, f"Total de Boletas: {boletas.count()}", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+
+    # Table Header
+    pdf.set_font('helvetica', 'B', 10)
+    pdf.set_fill_color(200, 220, 255)
+    pdf.cell(20, 7, 'Nº', border=1, fill=True)
+    pdf.cell(35, 7, 'Fecha', border=1, fill=True)
+    pdf.cell(25, 7, 'Patente', border=1, fill=True)
+    pdf.cell(60, 7, 'Empresa', border=1, fill=True)
+    pdf.cell(50, 7, 'Conductor', border=1, fill=True)
+    pdf.cell(40, 7, 'Producto', border=1, fill=True)
+    pdf.cell(25, 7, 'Neto (T)', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    
+    # Table Body
+    pdf.set_font('helvetica', '', 10)
+
+    # Formatear pesos omitiendo '.00'
+    def format_peso(peso):
+        peso_str = f"{peso:.2f}"
+        if peso_str.endswith(".00"):
+            return f"{peso:.0f}"
+        return peso_str.replace('.', ',')
+
+    for b in boletas:
+        fecha_local = timezone.localtime(b.fecha_generacion)
+        fecha_str = fecha_local.strftime("%d/%m/%Y %H:%M")
+        
+        pdf.cell(20, 7, f"#{b.id}", border=1)
+        pdf.cell(35, 7, fecha_str, border=1)
+        pdf.cell(25, 7, str(b.registro_salida.vehiculo.patente), border=1)
+        pdf.cell(60, 7, str(b.registro_salida.empresa.nombre_razon)[:30], border=1)
+        pdf.cell(50, 7, str(b.conductor)[:25], border=1)
+        
+        producto_str = str(b.registro_salida.producto.tipo) if b.registro_salida.producto else "-"
+        pdf.cell(40, 7, producto_str[:20], border=1)
+        pdf.cell(25, 7, format_peso(b.peso_neto), border=1, new_x="LMARGIN", new_y="NEXT")
+
+    from django.http import HttpResponse    
+    response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="reporte_boletas_relleno.pdf"'
     
     return response
 

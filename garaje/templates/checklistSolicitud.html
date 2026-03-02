@@ -1,0 +1,123 @@
+{% extends 'base_funcionario.html' %}
+{% load static %}
+
+{% block title %}Checklist del Vehículo{% endblock %}
+{% block page_title %}Checklist de Estado del Vehículo{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 0 auto;">
+    <div class="card">
+        <div class="card-body" style="padding: 2rem;">
+
+            <!-- Header Info -->
+            <div
+                style="background: #fff8e1; border: 1px solid #ffd54f; border-radius: 10px; padding: 1.25rem; margin-bottom: 2rem;">
+                <h3 style="margin: 0 0 12px 0; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-clipboard-check" style="color: #f39c12;"></i>
+                    Solicitud #{{ solicitud.id }} — Vehículo {{ solicitud.vehiculo_solicita.patente }}
+                </h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.95rem; color: #555;">
+                    <div><strong>Vehículo:</strong>
+                        {{ solicitud.vehiculo_solicita.marca }}
+                        {{ solicitud.vehiculo_solicita.modelo }}
+                    </div>
+                    <div><strong>Destino:</strong> {{ solicitud.destino }}</div>
+                    <div><strong>Fecha:</strong> {{ solicitud.fecha|date:"d/m/Y" }}</div>
+                    <div><strong>Tarea:</strong> {{ solicitud.tarea }}</div>
+                </div>
+            </div>
+
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">
+                <i class="fas fa-info-circle"></i>
+                Desmarcar casilla si hay falla.
+            </p>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div style="display: grid; gap: 1rem; margin-bottom: 1.5rem;">
+
+                    <!-- Each checklist item -->
+                    {% for field in form %}
+                    {% if field.field.widget.input_type == 'checkbox' %}
+                    <label
+                        style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 1.5px solid #e0e0e0; border-radius: 10px; cursor: pointer; transition: all 0.2s; background: white;"
+                        onmouseover="this.style.borderColor='#3498db'; this.style.background='#f0f8ff';"
+                        onmouseout="this.style.borderColor='#e0e0e0'; this.style.background='white';">
+                        <div style="position: relative; width: 22px; height: 22px; flex-shrink: 0;">
+                            {{ field }}
+                        </div>
+                        <div>
+                            <div style="font-weight: 600; font-size: 0.97rem;">{{ field.label }}</div>
+                            {% if field.errors %}
+                            <div style="color: red; font-size: 0.85em;">{{ field.errors }}</div>
+                            {% endif %}
+                        </div>
+                    </label>
+                    {% else %}
+                    <!-- Observaciones field -->
+                    <div
+                        style="padding: 14px 18px; border: 1.5px solid #e0e0e0; border-radius: 10px; background: white;">
+                        <label style="font-weight: 600; display: block; margin-bottom: 8px; color: #333;">
+                            <i class="fas fa-comment-alt" style="color: #555;"></i> {{ field.label }}
+                        </label>
+                        {{ field }}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                </div>
+
+                <!-- Fault warning message (shown dynamically via JS) -->
+
+
+                <div
+                    style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                    <a href="{% url 'garaje:homeFuncionario' %}" class="btn btn-ghost">
+                        <i class="fas fa-arrow-left"></i> Volver
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i> Enviar Checklist
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<style>
+    input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+        accent-color: #27ae60;
+    }
+
+    textarea.form-control {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        box-sizing: border-box;
+        font-family: inherit;
+        font-size: 0.95rem;
+    }
+</style>
+
+<script>
+    // Show warning if any checkbox is unchecked
+    function checkFaults() {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        let hasFault = false;
+        checkboxes.forEach(cb => {
+            if (!cb.checked) hasFault = true;
+        });
+        document.getElementById('fault-warning').style.display = hasFault ? 'block' : 'none';
+    }
+    document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', checkFaults);
+    });
+</script>
+
+{% endblock %}

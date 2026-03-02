@@ -1,0 +1,223 @@
+{% extends 'base_mantenedor.html' %}
+{% load static %}
+
+{% block title %}Panel Mantenedor{% endblock %}
+{% block page_title %}Panel de Mantenciones{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-between align-center" style="margin-bottom: 2rem;">
+    <div>
+        <h1>Hola, {{ usuario.nombre }}</h1>
+        <p style="color: var(--text-secondary); margin-top: -1rem;">Gestión de mantenciones de vehículos</p>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+    <div class="card" style="border-left: 4px solid #e74c3c;">
+        <div class="card-body" style="padding: 1.5rem;">
+            <div style="font-size: 2rem; font-weight: bold; color: #e74c3c;">{{ alertas.count }}</div>
+            <div style="color: var(--text-secondary); margin-top: 4px;"><i class="fas fa-exclamation-triangle"></i>
+                Alertas Pendientes</div>
+        </div>
+    </div>
+    <div class="card" style="border-left: 4px solid #f39c12;">
+        <div class="card-body" style="padding: 1.5rem;">
+            <div style="font-size: 2rem; font-weight: bold; color: #f39c12;">{{ vehiculos_en_mantencion.count }}</div>
+            <div style="color: var(--text-secondary); margin-top: 4px;"><i class="fas fa-tools"></i> En Mantención</div>
+        </div>
+    </div>
+    <div class="card" style="border-left: 4px solid #3498db;">
+        <div class="card-body" style="padding: 1.5rem;">
+            <div style="font-size: 2rem; font-weight: bold; color: #3498db;">{{ vehiculos_revision.count }}</div>
+            <div style="color: var(--text-secondary); margin-top: 4px;"><i class="fas fa-calendar-check"></i> Requieren
+                Revisión</div>
+        </div>
+    </div>
+</div>
+
+<!-- ALERTAS DE FALLAS -->
+{% if alertas %}
+<h2 style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px;">
+    <i class="fas fa-bell" style="color: #e74c3c;"></i> Alertas por Fallas Reportadas
+</h2>
+<div style="display: grid; gap: 1rem; margin-bottom: 2rem;">
+    {% for alerta in alertas %}
+    <div class="card" style="border-left: 4px solid #e74c3c;">
+        <div class="card-body" style="padding: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                <div style="flex: 1;">
+                    <div style="font-weight: bold; font-size: 1.05rem; margin-bottom: 6px;">
+                        <i class="fas fa-car" style="color: #e74c3c;"></i>
+                        Vehículo {{ alerta.vehiculo.patente }} — {{ alerta.vehiculo.marca }}
+                        {{ alerta.vehiculo.modelo }}
+                    </div>
+                    <p style="color: var(--text-secondary); margin: 0 0 8px 0; font-size: 0.95rem;">
+                        {{ alerta.descripcion }}
+                    </p>
+                    <span style="font-size: 0.82em; color: var(--text-secondary);">
+                        <i class="fas fa-clock"></i> {{ alerta.fecha_alerta|date:"d/m/Y H:i" }}
+                    </span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; min-width: 180px;">
+                    <!-- Button to put vehicle in maintenance -->
+                    <form method="post" action="{% url 'garaje:cambiar_estado_mantencion' alerta.vehiculo.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="poner_mantencion">
+                        <input type="hidden" name="alerta_id" value="{{ alerta.id }}">
+                        {% if alerta.vehiculo.estado == 'EN_MANTENCION' %}
+                        <button type="button" class="btn btn-danger" style="width: 100%; font-size: 0.9rem;" disabled>
+                            <i class="fas fa-tools"></i> Ya en mantención
+                        </button>
+                        {% else %}
+                        <select name="tipo_mantencion" required
+                            style="width: 100%; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-primary); font-size: 0.88rem; margin-bottom: 6px;">
+                            <option value="CORRECTIVA">🔧 Correctiva</option>
+                            <option value="PREVENTIVA">🛡️ Preventiva</option>
+                        </select>
+                        <button type="submit" class="btn btn-danger" style="width: 100%; font-size: 0.9rem;">
+                            <i class="fas fa-tools"></i> Poner en Mantención
+                        </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+            <!-- Current vehicle state badge -->
+            <div style="margin-top: 10px;">
+                <span
+                    class="badge {% if alerta.vehiculo.estado == 'EN_MANTENCION' %}badge-warning{% elif alerta.vehiculo.estado == 'DISPONIBLE' %}badge-success{% else %}badge-danger{% endif %}">
+                    Estado actual: {{ alerta.vehiculo.get_estado_display }}
+                </span>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- VEHICULOS EN MANTENCION -->
+{% if vehiculos_en_mantencion %}
+<h2 style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px;">
+    <i class="fas fa-tools" style="color: #f39c12;"></i> Vehículos en Mantención
+</h2>
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-body p-0">
+        <table>
+            <thead>
+                <tr>
+                    <th>Patente</th>
+                    <th>Vehículo</th>
+                    <th>Última Mantención</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehiculos_en_mantencion %}
+                <tr>
+                    <td><strong>{{ v.patente }}</strong></td>
+                    <td>{{ v.marca }} {{ v.modelo }} ({{ v.año }})</td>
+                    <td>
+                        {% if v.ultima_mantencion %}
+                        {{ v.ultima_mantencion|date:"d/m/Y" }}
+                        {% else %}
+                        <span style="color: var(--text-secondary);">Sin registro</span>
+                        {% endif %}
+                    </td>
+                    <td style="display: flex; gap: 8px;">
+                        <!-- Register maintenance done -->
+                        <form method="post" action="{% url 'garaje:registrar_mantencion' v.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success" style="font-size: 0.85rem;"
+                                title="Registrar que se realizó mantención y liberar el vehículo">
+                                <i class="fas fa-check"></i> Mantención Realizada
+                            </button>
+                        </form>
+                        <!-- Free without registering maintenance -->
+                        <form method="post" action="{% url 'garaje:cambiar_estado_mantencion' v.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="accion" value="liberar">
+                            <button type="submit" class="btn btn-ghost" style="font-size: 0.85rem;"
+                                title="Liberar vehículo sin registrar mantención">
+                                <i class="fas fa-unlock"></i> Liberar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- VEHICULOS QUE REQUIEREN REVISION DE MANTENCION -->
+<h2 style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px;">
+    <i class="fas fa-calendar-check" style="color: #3498db;"></i> Revisión de Mantención (cada 3 meses)
+</h2>
+{% if vehiculos_revision %}
+<div class="card">
+    <div class="card-body p-0">
+        <table>
+            <thead>
+                <tr>
+                    <th>Patente</th>
+                    <th>Vehículo</th>
+                    <th>Última Mantención</th>
+                    <th>Estado</th>
+                    <th>¿Se realizó mantención este período?</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehiculos_revision %}
+                <tr>
+                    <td><strong>{{ v.patente }}</strong></td>
+                    <td>{{ v.marca }} {{ v.modelo }}</td>
+                    <td>
+                        {% if v.ultima_mantencion %}
+                        {{ v.ultima_mantencion|date:"d/m/Y" }}
+                        {% else %}
+                        <span style="color: #e74c3c; font-weight: 500;">Sin mantención registrada</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span
+                            class="badge {% if v.estado == 'DISPONIBLE' %}badge-success{% elif v.estado == 'EN_MANTENCION' %}badge-warning{% else %}badge-danger{% endif %}">
+                            {{ v.get_estado_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="post" action="{% url 'garaje:registrar_mantencion' v.id %}"
+                            style="display: inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success" style="font-size: 0.85rem;">
+                                <i class="fas fa-check-circle"></i> Sí, se realizó
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+        <i class="fas fa-check-circle"
+            style="font-size: 3rem; color: #27ae60; margin-bottom: 1rem; display: block;"></i>
+        <strong>¡Todo al día!</strong><br>Todos los vehículos tienen su mantención al día (dentro de los últimos 3
+        meses).
+    </div>
+</div>
+{% endif %}
+
+{% if not alertas and not vehiculos_en_mantencion and not vehiculos_revision %}
+<div class="card" style="margin-top: 2rem;">
+    <div class="card-body" style="text-align: center; padding: 3rem; color: var(--text-secondary);">
+        <i class="fas fa-smile" style="font-size: 3rem; color: #27ae60; margin-bottom: 1rem; display: block;"></i>
+        <strong>Sin alertas ni vehículos pendientes.</strong><br>Todo está en orden.
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

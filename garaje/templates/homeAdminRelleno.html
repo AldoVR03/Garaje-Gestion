@@ -1,0 +1,59 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Inicio - Admin Relleno{% endblock %}
+
+{% block page_title %}Panel de Control – Relleno{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 1.5rem;">
+    <p style="color: var(--color-gray-text);">
+        Bienvenido/a, <strong>{{ usuario.nombre }}</strong>. Desde aquí puedes gestionar los módulos del sistema de
+        relleno.
+    </p>
+</div>
+
+<!-- Tarjetas de acceso rápido -->
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+
+    <!-- Empresas -->
+    <a href="{% url 'garaje:admin_relleno_empresas' %}" style="text-decoration: none;">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3 class="stat-value">{{ total_empresas }}</h3>
+                <p class="stat-label">Empresas</p>
+            </div>
+        </div>
+    </a>
+
+    <!-- Vehículos Relleno -->
+    <a href="{% url 'garaje:admin_relleno_vehiculos' %}" style="text-decoration: none;">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3 class="stat-value">{{ total_vehiculos_relleno }}</h3>
+                <p class="stat-label">Vehículos Relleno</p>
+            </div>
+        </div>
+    </a>
+
+    <!-- Productos -->
+    <a href="{% url 'garaje:admin_relleno_productos' %}" style="text-decoration: none;">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3 class="stat-value">{{ total_productos }}</h3>
+                <p class="stat-label">Productos</p>
+            </div>
+        </div>
+    </a>
+
+    <!-- Registros -->
+    <a href="{% url 'garaje:admin_relleno_registros' %}" style="text-decoration: none;">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3 class="stat-value">{{ total_registros }}</h3>
+                <p class="stat-label">Registros</p>
+            </div>
+        </div>
+    </a>
+
+</div>
+{% endblock %}
