@@ -111,36 +111,35 @@ def inicioSesion(request):
 
 def recuperar_clave(request):
     if request.method == 'POST':
-        rut_ingresado = request.POST.get('rut', '').strip()
-        nombre = request.POST.get('nombre', '').strip()
-        
-        if rut_ingresado and nombre:
-            # 1. Normalizar RUT (mismo proceso que el login)
-            rut_limpio = rut_ingresado.replace('.', '').replace(' ', '').lower()
-            rut_formateado = ''
-            if '-' in rut_limpio:
-                try:
-                    parte_num, dv = rut_limpio.split('-', 1)
-                    parte_num_con_puntos = "{:,}".format(int(parte_num)).replace(',', '.')
-                    rut_formateado = f"{parte_num_con_puntos}-{dv}"
-                except (ValueError, IndexError):
-                    pass
-            
-            lista_formatos = list(set(f for f in [rut_ingresado, rut_limpio, rut_formateado] if f))
-            
-            # 2. Buscar usuario por RUT y Nombre exacto (ignorando mayus/minus)
-            usuario = Usuario_ClaveUnica.objects.filter(rut__in=lista_formatos, nombre__iexact=nombre).first()
-            
+        correo = request.POST.get('correo', '').strip()
+        if correo:
+            usuario = Usuario_ClaveUnica.objects.filter(correo=correo).first()
             if usuario:
-                # Generar token y redirigir inmediatamente a la vista de nueva contraseña
+                # 1. Generar token único y seguro
                 token = custom_token_generator.make_token(usuario)
                 uid = urlsafe_base64_encode(force_bytes(usuario.pk))
-                return redirect('garaje:reset_clave_confirmacion', uidb64=uid, token=token)
-            else:
-                return render(request, 'inicioSesion.html', {
-                    'mensaje': 'Los datos ingresados no coinciden con ningún registro del sistema.',
-                    'tipo_mensaje': 'error'
-                })
+
+                # 2. Construir la URL absoluta
+                reset_url = request.build_absolute_uri(
+                    reverse('garaje:reset_clave_confirmacion', kwargs={'uidb64': uid, 'token': token})
+                )
+
+                # 3. Enviar el correo electrónico
+                asunto = "Recuperación de Contraseña - Garaje Municipal"
+                mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
+                send_mail(
+                    asunto,
+                    mensaje_correo,
+                    None,  # usa el remitente predeterminado de settings
+                    [usuario.correo],
+                    fail_silently=True,  # Para que no arroje error 500 si falla la conexión en prod
+                )
+
+            # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
+            return render(request, 'inicioSesion.html', {
+                'mensaje': f'Si el correo {correo} está registrado en nuestro sistema, en breve recibirás instrucciones para recuperar tu contraseña.',
+                'tipo_mensaje': 'success'
+            })
     return redirect('garaje:inicio')
 
 def reset_clave_confirmacion(request, uidb64, token):
