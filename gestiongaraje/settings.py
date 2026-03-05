@@ -212,19 +212,18 @@ CACHES = {
 
 # ─── Configuración de Correo Electrónico ────────────────────────────────────
 if DEBUG:
-    # En desarrollo local: imprime los correos enviados directamente en la consola interactiva
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 else:
-    # En producción: Configurar tu proveedor SMTP real (ej. SendGrid, Mailgun)
     email_user = os.environ.get('EMAIL_HOST_USER', '')
     if email_user:
         EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-        EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+        EMAIL_HOST = os.environ.get('EMAIL_HOST', 'mail.informaticatocopilla.cl')
         EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
         EMAIL_HOST_USER = email_user
         EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
-        EMAIL_USE_TLS = True
+        EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+        EMAIL_USE_SSL = os.environ.get('EMAIL_USE_SSL', 'False') == 'True'
+        DEFAULT_FROM_EMAIL = email_user
     else:
-        # Prevención de error 500 si olvidaste colocar variables en Vercel
         EMAIL_BACKEND = 'django.core.mail.backends.dummy.EmailBackend'
 
