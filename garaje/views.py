@@ -130,12 +130,15 @@ def recuperar_clave(request):
                 # 3. Enviar el correo electrónico
                 asunto = "Recuperación de Contraseña - Garaje Municipal"
                 mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
-                resend.Emails.send({
-                    "from": "onboarding@resend.dev",
-                    "to": usuario.correo,
-                    "subject": asunto,
-                    "text": mensaje_correo
-                })
+                try:
+                    resend.Emails.send({
+                        "from": "onboarding@resend.dev",
+                        "to": usuario.correo,
+                        "subject": asunto,
+                        "text": mensaje_correo
+                    })
+                except Exception as e:
+                    print(f"Error al enviar correo con Resend: {e}")
 
             # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
             return render(request, 'inicioSesion.html', {
