@@ -261,7 +261,7 @@
             </div>
             {% endif %}
 
-            <form action="" method="post">
+            <form action="{% url 'garaje:inicio' %}" method="post">
                 {% csrf_token %}
                 <div class="form-group">
                     <label for="rut">RUT</label>
