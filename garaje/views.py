@@ -132,7 +132,7 @@ def recuperar_clave(request):
                     mensaje_correo,
                     None,  # usa el remitente predeterminado de settings
                     [usuario.correo],
-                    fail_silently=False,
+                    fail_silently=True,
                 )
 
             # Para propósitos de seguridad, mostramos el éxito incluso si el correo no existe
