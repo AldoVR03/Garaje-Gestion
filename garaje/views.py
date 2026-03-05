@@ -12,6 +12,8 @@ import os
 from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
 import resend
+import logging
+logger = logging.getLogger(__name__)
 resend.api_key = os.environ.get('RESEND_API_KEY')
 
 # ─── Generador de Token de Recuperación ─────────────────────────────────────
@@ -131,14 +133,15 @@ def recuperar_clave(request):
                 asunto = "Recuperación de Contraseña - Garaje Municipal"
                 mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
                 try:
-                    resend.Emails.send({
+                    result = resend.Emails.send({
                         "from": "onboarding@resend.dev",
                         "to": usuario.correo,
                         "subject": asunto,
                         "text": mensaje_correo
                     })
+                    logger.error(f"Resend resultado: {result}")
                 except Exception as e:
-                    print(f"Error al enviar correo con Resend: {e}")
+                    logger.error(f"Resend error: {e}")
 
             # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
             return render(request, 'inicioSesion.html', {
