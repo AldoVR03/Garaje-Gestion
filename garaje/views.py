@@ -8,6 +8,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.core.mail import send_mail
 from django.core.cache import cache
 from django.urls import reverse
+import os
 from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
 import resend
