@@ -132,7 +132,7 @@ def recuperar_clave(request):
                     mensaje_correo,
                     None,  # usa el remitente predeterminado de settings
                     [usuario.correo],
-                    fail_silently=True,  # Para que no arroje error 500 si falla la conexión en prod
+                    fail_silently=False,  # Para que no arroje error 500 si falla la conexión en prod
                 )
 
             # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
