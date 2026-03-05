@@ -38,20 +38,33 @@
                                 class="badge {% if solic.estado == 'PENDIENTE' %}badge-warning{% elif solic.estado == 'APROBADO' %}badge-success{% elif solic.estado == 'RECHAZADO' %}badge-danger{% elif solic.estado == 'EN_CURSO' %}badge-info{% elif solic.estado == 'POR_VALIDAR_LLEGADA' %}badge-warning{% elif solic.estado == 'FINALIZADO' %}badge-success{% else %}badge-neutral{% endif %}">
                                 {{ solic.get_estado_display }}
                             </span>
+                            {% if solic.estado == 'RECHAZADO' and solic.motivo_rechazo %}
+                            <div style="font-size: 0.8em; color: var(--color-red); margin-top: 4px;">
+                                <strong>Motivo:</strong> {{ solic.motivo_rechazo }}
+                            </div>
+                            {% endif %}
                         </td>
                         <td>
                             {% if solic.estado == 'PENDIENTE' %}
-                            <form action="{% url 'garaje:gestionar_solicitud' solic.id %}" method="post"
+                            <form id="form-solic-{{ solic.id }}"
+                                action="{% url 'garaje:gestionar_solicitud' solic.id %}" method="post"
                                 style="display: flex; gap: 5px; justify-content: center;">
                                 {% csrf_token %}
+                                <!-- Hidden input to store the rejection reason -->
+                                <input type="hidden" name="motivo_rechazo" id="admin_motivo_rechazo_{{ solic.id }}"
+                                    value="">
+
                                 <button type="submit" name="accion" value="aprobar" class="btn btn-success btn-sm"
                                     title="Aprobar" style="padding: 5px 10px;">
                                     <i class="fas fa-check"></i>
                                 </button>
-                                <button type="submit" name="accion" value="rechazar" class="btn btn-danger btn-sm"
-                                    title="Rechazar" style="padding: 5px 10px;">
+                                <button type="button" onclick="rechazarSolicitudAdmin('{{ solic.id }}')"
+                                    class="btn btn-danger btn-sm" title="Rechazar" style="padding: 5px 10px;">
                                     <i class="fas fa-times"></i>
                                 </button>
+                                <!-- Hidden submit button to trigger POST properly when JS submits -->
+                                <input type="hidden" id="admin_accion_rechazar_{{ solic.id }}" name="accion" value=""
+                                    disabled>
                             </form>
                             {% else %}
                             <span style="color: var(--color-gray-text); font-size: 0.9em;">-</span>
@@ -72,4 +85,124 @@
         </div>
     </div>
 </div>
+
+<!-- Modal for Rejection Reason -->
+<div id="rechazoModalAdmin" class="modal-overlay" style="display: none;">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3>Motivo de Rechazo</h3>
+            <button type="button" onclick="closeRechazoModalAdmin()" class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-bottom: 10px; color: var(--text-secondary, #666);">Por favor, ingrese el motivo por el cual
+                rechaza esta solicitud:</p>
+            <textarea id="adminMotivoRechazoInput" class="form-control" rows="3"
+                style="width: 100%; margin-bottom: 20px; padding: 10px; border: 1px solid #ccc; border-radius: 6px; resize: vertical;"></textarea>
+            <div style="text-align: right;">
+                <button type="button" onclick="closeRechazoModalAdmin()" class="btn btn-secondary"
+                    style="margin-right: 10px;">Cancelar</button>
+                <button type="button" onclick="confirmarRechazoAdmin()" class="btn btn-danger">Confirmar
+                    Rechazo</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentAdminSolicitudId = null;
+
+    function rechazarSolicitudAdmin(solicId) {
+        currentAdminSolicitudId = solicId;
+        document.getElementById('adminMotivoRechazoInput').value = '';
+        document.getElementById('rechazoModalAdmin').style.display = 'flex';
+    }
+
+    function closeRechazoModalAdmin() {
+        document.getElementById('rechazoModalAdmin').style.display = 'none';
+        currentAdminSolicitudId = null;
+    }
+
+    function confirmarRechazoAdmin() {
+        if (!currentAdminSolicitudId) return;
+
+        let motivo = document.getElementById('adminMotivoRechazoInput').value.trim();
+        if (motivo === "") {
+            alert("Debe ingresar un motivo para rechazar la solicitud.");
+            return;
+        }
+
+        // Set values
+        document.getElementById('admin_motivo_rechazo_' + currentAdminSolicitudId).value = motivo;
+        let actionInput = document.getElementById('admin_accion_rechazar_' + currentAdminSolicitudId);
+        actionInput.value = 'rechazar';
+        actionInput.disabled = false;
+
+        // Submit form
+        document.getElementById('form-solic-' + currentAdminSolicitudId).submit();
+        closeRechazoModalAdmin();
+    }
+</script>
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+        backdrop-filter: blur(2px);
+    }
+
+    .modal-container {
+        background: white;
+        border-radius: 12px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        animation: slideIn 0.3s ease-out;
+    }
+
+    .modal-header {
+        padding: 20px 25px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-header h3 {
+        margin: 0;
+        font-size: 1.25rem;
+        color: #333;
+    }
+
+    .modal-body {
+        padding: 25px;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #888;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateY(-20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+</style>
 {% endblock %}

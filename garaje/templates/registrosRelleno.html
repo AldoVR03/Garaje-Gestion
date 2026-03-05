@@ -41,17 +41,24 @@
                 {% for item in vehiculos_en_patio %}
                 <tr style="border-bottom:1px solid var(--border-color);">
                     <td style="padding:0.55rem 0.8rem; font-weight:700; letter-spacing:0.05em;">
-                        {{ item.vehiculo.patente }}
+                        {{ item.patente }}
                     </td>
-                    <td style="padding:0.55rem 0.8rem; color:var(--color-gray-text);">{{ item.vehiculo.tipo_camion }}
+                    <td style="padding:0.55rem 0.8rem; color:var(--color-gray-text);">{{ item.tipo_camion }}
                     </td>
                     <td style="padding:0.55rem 0.8rem; white-space:nowrap;">
                         {{ item.ultimo_registro.fecha_hora|date:"d/m/Y H:i" }}
                     </td>
-                    <td style="padding:0.55rem 0.8rem;">{{ item.ultimo_registro.empresa.nombre_razon }}</td>
+                    <td style="padding:0.55rem 0.8rem;">
+                        {% if item.es_particular %}
+                        <span style="color:#e74a3b; font-weight:600;">PARTICULAR</span>
+                        {% else %}
+                        {{ item.empresa_nombre }}
+                        {% endif %}
+                    </td>
                     <td style="padding:0.55rem 0.8rem;">{{ item.ultimo_registro.pesaje|floatformat:0 }}</td>
                     <td style="padding:0.55rem 0.8rem;">
-                        <button onclick="abrirModalSalida({{ item.vehiculo.id }}, '{{ item.vehiculo.patente }}')"
+                        <button
+                            onclick="abrirModalSalida('{{ item.vehiculo_id_raw }}', '{{ item.patente }}', '{{ item.es_particular|yesno:'true,false' }}', '{{ item.ultimo_registro.conductor_mostrar|escapejs }}')"
                             style="background:linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.35rem 0.85rem; font-size:0.82rem; font-weight:600; cursor:pointer; white-space:nowrap;">
                             <i class="fas fa-arrow-up me-1"></i> Registrar Salida
                         </button>
@@ -99,19 +106,135 @@
         <form method="post" novalidate id="formNuevoRegistro">
             {% csrf_token %}
             <input type="hidden" name="accion" value="registro">
+
+            <!-- Radios Empresa / Particular -->
+            <div style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+                <label
+                    style="font-size:0.95rem; font-weight:600; color:var(--color-blue-dark); display:block; margin-bottom:0.5rem;">
+                    Tipo de Ingreso:
+                </label>
+                <div style="display: flex; gap: 1.5rem;">
+                    {% for radio in form.tipo_ingreso %}
+                    <label style="cursor: pointer; display: flex; align-items: center; gap: 0.3rem;">
+                        {{ radio.tag }} {{ radio.choice_label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem;">
-                {% for field in form %}
+
+                <!-- Campos Empresa -->
+                <div class="campo-empresa">
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.vehiculo.label }}
+                    </label>
+                    {{ form.vehiculo }}
+                    {% if form.vehiculo.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.vehiculo.errors|join:", " }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="campo-empresa">
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.empresa.label }}
+                    </label>
+                    {{ form.empresa }}
+                    {% if form.empresa.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.empresa.errors|join:", " }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div class="campo-empresa">
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.transportista.label }}
+                    </label>
+                    {{ form.transportista }}
+                    {% if form.transportista.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.transportista.errors|join:",
+                        " }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Campos Particular -->
+                <div class="campo-particular" style="display: none;">
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.patente_particular.label }}
+                    </label>
+                    {{ form.patente_particular }}
+                    {% if form.patente_particular.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{
+                        form.patente_particular.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="campo-particular" style="display: none;">
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.conductor_particular.label }}
+                    </label>
+                    {{ form.conductor_particular }}
+                    {% if form.conductor_particular.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{
+                        form.conductor_particular.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+
+                <!-- Campos Comunes -->
                 <div>
                     <label
                         style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
-                        {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                        {{ form.producto.label }}
                     </label>
-                    {{ field }}
-                    {% if field.errors %}
-                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
+                    {{ form.producto }}
+                    {% if form.producto.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.producto.errors|join:", " }}
+                    </p>
                     {% endif %}
                 </div>
-                {% endfor %}
+
+                <div>
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.pesaje.label }}
+                    </label>
+                    {{ form.pesaje }}
+                    {% if form.pesaje.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.pesaje.errors|join:", " }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.tipo_movimiento.label }}
+                    </label>
+                    {{ form.tipo_movimiento }}
+                    {% if form.tipo_movimiento.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{
+                        form.tipo_movimiento.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <label
+                        style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.25rem;">
+                        {{ form.fecha_hora.label }}
+                    </label>
+                    {{ form.fecha_hora }}
+                    {% if form.fecha_hora.errors %}
+                    <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ form.fecha_hora.errors|join:", "
+                        }}</p>
+                    {% endif %}
+                </div>
+
             </div>
             <div style="margin-top:1.5rem; display:flex; gap:0.75rem; justify-content:flex-end;">
                 <button type="button" onclick="cerrarFormularioNuevo()"
@@ -157,11 +280,23 @@
                         class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Empresa:</label>
+                    <select name="busq_empresa" class="form-control form-control-sm"
+                        style="width:180px; display:inline-block; margin:0;">
+                        <option value="">Todas</option>
+                        {% for emp in empresas_filtro %}
+                        <option value="{{ emp.id }}" {% if emp.is_selected %}selected{% endif %}>
+                            {{ emp.nombre_razon }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
                     <button type="submit" class="btn btn-sm"
                         style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem; margin:0;">
                         <i class="fas fa-filter"></i> Filtrar
                     </button>
-                    {% if fecha_inicio or fecha_fin %}
+                    {% if fecha_inicio or fecha_fin or busq_empresa %}
                     <a href="{% url 'garaje:admin_relleno_registros' %}" class="btn btn-sm"
                         style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem; margin:0;">
                         Limpiar
@@ -209,9 +344,16 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td style="padding:0.6rem 0.8rem; font-weight:600; letter-spacing:0.05em;">{{ r.vehiculo.patente }}
+                    <td style="padding:0.6rem 0.8rem; font-weight:600; letter-spacing:0.05em;">
+                        {{ r.patente_mostrar }}
                     </td>
-                    <td style="padding:0.6rem 0.8rem;">{{ r.empresa.nombre_razon }}</td>
+                    <td style="padding:0.6rem 0.8rem;">
+                        {% if r.es_particular %}
+                        <span style="color:#e74a3b; font-weight:600;">PARTICULAR</span>
+                        {% else %}
+                        {{ r.empresa_mostrar }}
+                        {% endif %}
+                    </td>
                     <td style="padding:0.6rem 0.8rem;">{{ r.producto.tipo|default:"—" }}</td>
                     <td style="padding:0.6rem 0.8rem; font-weight:500;">{{ r.pesaje|floatformat:0 }}</td>
                 </tr>
@@ -263,6 +405,7 @@
             {% csrf_token %}
             <input type="hidden" name="accion" value="salida_rapida">
             <input type="hidden" name="vehiculo_id" id="modalVehiculoId">
+            <input type="hidden" name="tipo_salida" id="modalTipoSalida" value="empresa">
 
             <!-- Conductor -->
             <div style="margin-bottom:1rem;">
@@ -270,8 +413,8 @@
                     style="font-size:0.85rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.3rem;">
                     Conductor <span style="color:#e74a3b;">*</span>
                 </label>
-                <input type="text" name="conductor" class="form-control" placeholder="Nombre del conductor" required
-                    style="width:100%;">
+                <input type="text" name="conductor" id="modalConductor" class="form-control"
+                    placeholder="Nombre del conductor" required style="width:100%;">
             </div>
 
 
@@ -303,10 +446,22 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ transportistas_lista|json_script:"transportistas-data" }}
+
 <script>
-    function abrirModalSalida(vehiculoId, patente) {
+    function abrirModalSalida(vehiculoId, patente, esParticular, conductor) {
         document.getElementById('modalVehiculoId').value = vehiculoId;
         document.getElementById('modalPatente').textContent = patente;
+        document.getElementById('modalTipoSalida').value = esParticular === 'true' ? 'particular' : 'empresa';
+
+        // Autocompletar el conductor si viene en parámetro
+        var conductorInput = document.getElementById('modalConductor');
+        if (conductor && conductor !== "None" && conductor !== "Desconocido") {
+            conductorInput.value = conductor;
+        } else {
+            conductorInput.value = "";
+        }
+
         var modal = document.getElementById('modalSalida');
         modal.style.display = 'flex';
         document.body.style.overflow = 'hidden';
@@ -359,5 +514,59 @@
         }
         window.open(baseUrl, '_blank');
     }
+
+    // Lógica para Empresa / Particular
+    document.addEventListener("DOMContentLoaded", function () {
+        const radios = document.querySelectorAll('input[name="tipo_ingreso"]');
+        const camposEmpresa = document.querySelectorAll('.campo-empresa');
+        const camposParticular = document.querySelectorAll('.campo-particular');
+
+        function toggleCampos() {
+            let esParticular = document.querySelector('input[name="tipo_ingreso"]:checked').value === 'PARTICULAR';
+
+            camposEmpresa.forEach(el => el.style.display = esParticular ? 'none' : 'block');
+            camposParticular.forEach(el => el.style.display = esParticular ? 'block' : 'none');
+        }
+
+        radios.forEach(r => r.addEventListener('change', toggleCampos));
+        toggleCampos(); // Estado inicial
+
+        // Lógica de transportistas dependientes de la empresa
+        const empresaSelect = document.getElementById('id_empresa');
+        const transportistaSelect = document.getElementById('id_transportista');
+
+        if (empresaSelect && transportistaSelect) {
+            const transportistasData = JSON.parse(document.getElementById('transportistas-data').textContent);
+            let transportistaActual = transportistaSelect.value;
+
+            function actualizarTransportistas() {
+                const empresaId = parseInt(empresaSelect.value);
+
+                // Limpiar select
+                transportistaSelect.innerHTML = '<option value="">---------</option>';
+
+                if (empresaId) {
+                    const filtrados = transportistasData.filter(t => t.empresa_id === empresaId);
+                    filtrados.forEach(t => {
+                        const opt = document.createElement('option');
+                        opt.value = t.id;
+                        opt.textContent = t.nombre;
+                        if (t.id == transportistaActual) {
+                            opt.selected = true;
+                        }
+                        transportistaSelect.appendChild(opt);
+                    });
+                }
+            }
+
+            empresaSelect.addEventListener('change', function () {
+                transportistaActual = null;
+                actualizarTransportistas();
+            });
+
+            // Llamar al inicio para poblar o limpiar
+            actualizarTransportistas();
+        }
+    });
 </script>
 {% endblock %}

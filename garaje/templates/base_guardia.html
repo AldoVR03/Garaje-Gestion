@@ -140,6 +140,13 @@
                 font-size: 1.15rem;
             }
         }
+
+        /* ---- DESKTOP: > 768px: ocultar el logout dentro del nav (solo es para móvil) ---- */
+        @media (min-width: 769px) {
+            .nav-logout-mobile {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -189,7 +196,8 @@
                 </a>
 
                 <!-- Logout accesible en el drawer (solo móvil lo usa) -->
-                <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">
+                <div class="nav-logout-mobile"
+                    style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color);">
                     <a href="{% url 'garaje:inicio' %}" class="nav-item logout">
                         <i class="fas fa-sign-out-alt me-2"></i> Cerrar Sesión
                     </a>

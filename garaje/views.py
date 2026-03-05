@@ -150,6 +150,9 @@ def gestionar_solicitudes_area(request):
             solicitud.estado = 'APROBADO'
         elif accion == 'rechazar':
             solicitud.estado = 'RECHAZADO'
+            motivo = request.POST.get('motivo_rechazo')
+            if motivo:
+                solicitud.motivo_rechazo = motivo.strip()
         solicitud.save()
         
         return redirect('garaje:gestionar_solicitudes_area')
@@ -419,6 +422,43 @@ def admin_relleno_empresas(request):
     })
 
 
+def admin_relleno_transportistas(request):
+    from .models import TransportistaRelleno, Empresa
+    from .forms import TransportistaRellenoForm
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+
+    form = TransportistaRellenoForm()
+    if request.method == 'POST':
+        form = TransportistaRellenoForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('garaje:admin_relleno_transportistas')
+
+    transportistas = TransportistaRelleno.objects.all().select_related('empresa').order_by('nombre')
+    empresas = Empresa.objects.all().order_by('nombre_razon')
+    return render(request, 'transportistaRelleno.html', {
+        'usuario': usuario,
+        'transportistas': transportistas,
+        'empresas': empresas,
+        'form': form,
+    })
+
+
+def admin_relleno_transportista_eliminar(request, id):
+    from .models import TransportistaRelleno
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+    try:
+        t = TransportistaRelleno.objects.get(pk=id)
+        t.delete()
+    except TransportistaRelleno.DoesNotExist:
+        pass
+    return redirect('garaje:admin_relleno_transportistas')
+
+
 def admin_relleno_vehiculos(request):
     from .models import VehiculoRelleno
     from .forms import VehiculoRellenoForm
@@ -463,25 +503,92 @@ def admin_relleno_productos(request):
     })
 
 
+def admin_relleno_empresa_eliminar(request, id):
+    from .models import Empresa
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+    try:
+        Empresa.objects.get(pk=id).delete()
+    except Empresa.DoesNotExist:
+        pass
+    return redirect('garaje:admin_relleno_empresas')
+
+
+def admin_relleno_vehiculo_eliminar(request, id):
+    from .models import VehiculoRelleno
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+    try:
+        VehiculoRelleno.objects.get(pk=id).delete()
+    except VehiculoRelleno.DoesNotExist:
+        pass
+    return redirect('garaje:admin_relleno_vehiculos')
+
+
+def admin_relleno_producto_eliminar(request, id):
+    from .models import Producto
+    usuario, redir = _check_relleno(request)
+    if redir:
+        return redir
+    try:
+        Producto.objects.get(pk=id).delete()
+    except Producto.DoesNotExist:
+        pass
+    return redirect('garaje:admin_relleno_productos')
+
+
 def _vehiculos_en_patio():
     """
-    Retorna una lista de dicts con info de cada VehiculoRelleno cuyo último
+    Retorna una lista de dicts con info de cada VehiculoRelleno (o vehículo particular) cuyo último
     movimiento registrado es ENTRADA (es decir, están actualmente en patio).
     """
     from .models import RegistroRelleno, VehiculoRelleno
     en_patio = []
+    
+    # 1. Vehículos de Empresa
     for v in VehiculoRelleno.objects.filter(estado='ACTIVO'):
         ultimo = (
             RegistroRelleno.objects
-            .filter(vehiculo=v)
+            .filter(vehiculo=v, es_particular=False)
             .order_by('-fecha_hora', '-id')
             .first()
         )
         if ultimo and ultimo.tipo_movimiento == 'ENTRADA':
             en_patio.append({
                 'vehiculo': v,
+                'es_particular': False,
                 'ultimo_registro': ultimo,
+                'identificador_unico': f"empresa_{v.id}",
+                'patente': v.patente,
+                'tipo_camion': v.tipo_camion,
+                'empresa_nombre': ultimo.empresa.nombre_razon if ultimo.empresa else 'Desconocida',
+                'vehiculo_id_raw': v.id
             })
+
+    # 2. Vehículos Particulares (buscamos por patente_particular únicas)
+    patentes_particulares = RegistroRelleno.objects.filter(es_particular=True).values_list('patente_particular', flat=True).distinct()
+    for patente in patentes_particulares:
+        if patente:
+            ultimo = (
+                RegistroRelleno.objects
+                .filter(patente_particular=patente, es_particular=True)
+                .order_by('-fecha_hora', '-id')
+                .first()
+            )
+            if ultimo and ultimo.tipo_movimiento == 'ENTRADA':
+                en_patio.append({
+                    'vehiculo': None,
+                    'es_particular': True,
+                    'ultimo_registro': ultimo,
+                    'identificador_unico': f"particular_{patente}",
+                    'patente': patente,
+                    'tipo_camion': 'Particular',
+                    'empresa_nombre': 'PARTICULAR',
+                    'vehiculo_id_raw': patente # Usamos la patente como "ID" en JS
+                })
+
     return en_patio
 
 
@@ -503,46 +610,77 @@ def admin_relleno_registros(request):
             # Salida rápida desde el modal: construimos el registro directamente
             from .models import VehiculoRelleno, BoletaRelleno
             from decimal import Decimal
-            vehiculo_id = request.POST.get('vehiculo_id')
+            
+            tipo_salida = request.POST.get('tipo_salida', 'empresa') # 'empresa' o 'particular'
+            vehiculo_identificador = request.POST.get('vehiculo_id') # ID si es empresa, Patente si es particular
             conductor_nombre = request.POST.get('conductor')
             pesaje_raw  = request.POST.get('pesaje', '0').replace(',', '.')
+            
             try:
-                vehiculo = VehiculoRelleno.objects.get(id=vehiculo_id)
-                pesaje   = Decimal(pesaje_raw)
-
-                # Verificar que el vehículo está realmente en patio
+                pesaje = Decimal(pesaje_raw)
                 vehiculos_patio = _vehiculos_en_patio()
-                dict_vehiculo_patio = next((item for item in vehiculos_patio if item['vehiculo'].id == vehiculo.id), None)
                 
-                if not dict_vehiculo_patio:
-                    error_msg = f"El vehículo {vehiculo.patente} no tiene una entrada activa."
-                else:
-                    ultimo_registro = dict_vehiculo_patio['ultimo_registro']
-                    empresa = ultimo_registro.empresa
-                    producto = ultimo_registro.producto
+                if tipo_salida == 'empresa':
+                    vehiculo = VehiculoRelleno.objects.get(id=vehiculo_identificador)
+                    dict_vehiculo_patio = next((item for item in vehiculos_patio if item['vehiculo'] and item['vehiculo'].id == vehiculo.id), None)
                     
-                    peso_entrada = ultimo_registro.pesaje
-                    peso_neto = peso_entrada - pesaje
-                    
-                    registro_salida = RegistroRelleno.objects.create(
-                        vehiculo=vehiculo,
-                        empresa=empresa,
-                        producto=producto,
-                        pesaje=pesaje,
-                        tipo_movimiento='SALIDA',
-                        fecha_hora=tz.now(),
-                    )
-                    
-                    if conductor_nombre:
-                        BoletaRelleno.objects.create(
-                            registro_salida=registro_salida,
-                            conductor=conductor_nombre,
-                            peso_entrada=peso_entrada,
-                            peso_salida=pesaje,
-                            peso_neto=peso_neto
+                    if not dict_vehiculo_patio:
+                        error_msg = f"El vehículo {vehiculo.patente} no tiene una entrada activa."
+                    else:
+                        ultimo_registro = dict_vehiculo_patio['ultimo_registro']
+                        
+                        registro_salida = RegistroRelleno.objects.create(
+                            es_particular=False,
+                            vehiculo=vehiculo,
+                            empresa=ultimo_registro.empresa,
+                            transportista=ultimo_registro.transportista,
+                            producto=ultimo_registro.producto,
+                            pesaje=pesaje,
+                            tipo_movimiento='SALIDA',
+                            fecha_hora=tz.now(),
                         )
+                        
+                        if conductor_nombre:
+                            peso_neto = ultimo_registro.pesaje - pesaje
+                            BoletaRelleno.objects.create(
+                                registro_salida=registro_salida,
+                                conductor=conductor_nombre,
+                                peso_entrada=ultimo_registro.pesaje,
+                                peso_salida=pesaje,
+                                peso_neto=peso_neto
+                            )
+                        return redirect('garaje:admin_relleno_registros')
+                        
+                elif tipo_salida == 'particular':
+                    patente_part = vehiculo_identificador
+                    dict_vehiculo_patio = next((item for item in vehiculos_patio if item['es_particular'] and item['patente'] == patente_part), None)
                     
-                    return redirect('garaje:admin_relleno_registros')
+                    if not dict_vehiculo_patio:
+                        error_msg = f"El vehículo particular {patente_part} no tiene una entrada activa."
+                    else:
+                        ultimo_registro = dict_vehiculo_patio['ultimo_registro']
+                        
+                        registro_salida = RegistroRelleno.objects.create(
+                            es_particular=True,
+                            patente_particular=patente_part,
+                            conductor_particular=ultimo_registro.conductor_particular, # Mantenemos el conductor
+                            producto=ultimo_registro.producto,
+                            pesaje=pesaje,
+                            tipo_movimiento='SALIDA',
+                            fecha_hora=tz.now(),
+                        )
+                        
+                        if conductor_nombre:
+                            peso_neto = ultimo_registro.pesaje - pesaje
+                            BoletaRelleno.objects.create(
+                                registro_salida=registro_salida,
+                                conductor=conductor_nombre,
+                                peso_entrada=ultimo_registro.pesaje,
+                                peso_salida=pesaje,
+                                peso_neto=peso_neto
+                            )
+                        return redirect('garaje:admin_relleno_registros')
+
             except Exception as exc:
                 error_msg = f"Error al registrar salida: {exc}"
 
@@ -551,27 +689,33 @@ def admin_relleno_registros(request):
             form = RegistroRellenoForm(request.POST)
             if form.is_valid():
                 obj = form.save(commit=False)
-                ids_patio = {d['vehiculo'].id for d in _vehiculos_en_patio()}
+                vehiculos_patio = _vehiculos_en_patio()
+                
+                # Obtener qué identificadores están en el patio
+                ids_patio_empresa = {d['vehiculo'].id for d in vehiculos_patio if not d['es_particular']}
+                patentes_patio_particular = {d['patente'] for d in vehiculos_patio if d['es_particular']}
 
-                if obj.tipo_movimiento == 'ENTRADA' and obj.vehiculo.id in ids_patio:
-                    form.add_error(
-                        'vehiculo',
-                        f"'{obj.vehiculo.patente}' ya tiene una ENTRADA activa. "
-                        "Primero registre su salida."
-                    )
-                elif obj.tipo_movimiento == 'SALIDA' and obj.vehiculo.id not in ids_patio:
-                    form.add_error(
-                        'vehiculo',
-                        f"'{obj.vehiculo.patente}' no está en patio. "
-                        "No se puede registrar una salida sin entrada previa."
-                    )
-                else:
-                    obj.save()
-                    return redirect('garaje:admin_relleno_registros')
+                if obj.tipo_movimiento == 'ENTRADA':
+                    if not obj.es_particular and obj.vehiculo.id in ids_patio_empresa:
+                        form.add_error('vehiculo', f"'{obj.vehiculo.patente}' ya tiene una ENTRADA activa. Primero registre su salida.")
+                    elif obj.es_particular and obj.patente_particular in patentes_patio_particular:
+                        form.add_error('patente_particular', f"'{obj.patente_particular}' ya tiene una ENTRADA activa. Primero registre su salida.")
+                    else:
+                        obj.save()
+                        return redirect('garaje:admin_relleno_registros')
+                elif obj.tipo_movimiento == 'SALIDA':
+                    if not obj.es_particular and obj.vehiculo.id not in ids_patio_empresa:
+                        form.add_error('vehiculo', f"'{obj.vehiculo.patente}' no está en patio. No se puede registrar salida.")
+                    elif obj.es_particular and obj.patente_particular not in patentes_patio_particular:
+                        form.add_error('patente_particular', f"'{obj.patente_particular}' no está en patio. No se puede registrar salida.")
+                    else:
+                        obj.save()
+                        return redirect('garaje:admin_relleno_registros')
 
     # Filters
     fecha_inicio = request.GET.get('fecha_inicio')
     fecha_fin = request.GET.get('fecha_fin')
+    busq_empresa = request.GET.get('busq_empresa', '').strip()
     
     registros = RegistroRelleno.objects.all().select_related('vehiculo', 'empresa', 'producto').order_by('-id')
     
@@ -580,26 +724,50 @@ def admin_relleno_registros(request):
     if fecha_fin:
         # Include the entire end date by adding 1 day if we only have the date part
         registros = registros.filter(fecha_hora__lte=f"{fecha_fin} 23:59:59")
-        
+    if busq_empresa:
+        try:
+            registros = registros.filter(empresa_id=int(busq_empresa))
+        except ValueError:
+            pass
+            
     registros = registros[:100]
 
     vehiculos_en_patio = _vehiculos_en_patio()
-    ids_patio = {d['vehiculo'].id for d in vehiculos_en_patio}
-
+    
+    from .models import Empresa, Producto, TransportistaRelleno
     empresas_lista  = Empresa.objects.all().order_by('nombre_razon')
     productos_lista = Producto.objects.all().order_by('tipo')
+    
+    # Need to send transportistas to template to do JS filtering
+    transportistas = TransportistaRelleno.objects.all().select_related('empresa')
+    
+    # We pass it as a simple list of dicts that we can json_script in the template
+    transportistas_list = [
+        {'id': t.id, 'nombre': t.nombre, 'empresa_id': t.empresa.id} for t in transportistas
+    ]
 
+    # Obtener la lista de empresas que tienen al menos 1 registro
+    empresas_filtro_ids = RegistroRelleno.objects.values_list('empresa_id', flat=True).distinct()
+    empresas_filtro = Empresa.objects.filter(id__in=empresas_filtro_ids).order_by('nombre_razon')
+
+    # Para evitar errores del autoformateador HTML con '==', calculamos 'is_selected' en back-end
+    busq_id = int(busq_empresa) if busq_empresa.isdigit() else None
+    for emp in empresas_filtro:
+        emp.is_selected = (emp.id == busq_id)
+    
     return render(request, 'registrosRelleno.html', {
         'usuario': usuario,
         'registros': registros,
         'form': form,
         'error_msg': error_msg,
         'vehiculos_en_patio': vehiculos_en_patio,
-        'ids_patio': ids_patio,
         'empresas_lista': empresas_lista,
         'productos_lista': productos_lista,
+        'transportistas_lista': transportistas_list,
         'fecha_inicio': fecha_inicio,
         'fecha_fin': fecha_fin,
+        'busq_empresa': busq_empresa,
+        'empresas_filtro': empresas_filtro,
     })
 
 
@@ -656,28 +824,36 @@ def admin_relleno_registros_pdf(request):
     # Table Header
     pdf.set_font('helvetica', 'B', 10)
     pdf.set_fill_color(200, 220, 255)
-    pdf.cell(40, 7, 'Fecha y Hora', border=1, fill=True)
-    pdf.cell(30, 7, 'Tipo', border=1, fill=True)
-    pdf.cell(35, 7, 'Vehículo', border=1, fill=True)
-    pdf.cell(70, 7, 'Empresa', border=1, fill=True)
-    pdf.cell(60, 7, 'Producto', border=1, fill=True)
-    pdf.cell(30, 7, 'Pesaje (T)', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(35, 7, 'Fecha y Hora', border=1, fill=True)
+    pdf.cell(20, 7, 'Tipo', border=1, fill=True)
+    pdf.cell(25, 7, 'Vehículo', border=1, fill=True)
+    pdf.cell(60, 7, 'Empresa', border=1, fill=True)
+    pdf.cell(60, 7, 'Conductor', border=1, fill=True)
+    pdf.cell(50, 7, 'Producto', border=1, fill=True)
+    pdf.cell(25, 7, 'Pesaje (T)', border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
     
     # Table Body
-    pdf.set_font('helvetica', '', 10)
+    pdf.set_font('helvetica', '', 9)
 
     for r in registros:
         fecha_local = timezone.localtime(r.fecha_hora)
         fecha_str = fecha_local.strftime("%d/%m/%Y %H:%M")
         
-        pdf.cell(40, 7, fecha_str, border=1)
-        pdf.cell(30, 7, str(r.tipo_movimiento), border=1)
-        pdf.cell(35, 7, str(r.vehiculo.patente), border=1)
-        pdf.cell(70, 7, str(r.empresa.nombre_razon)[:35], border=1) # Truncate long names
+        pdf.cell(35, 7, fecha_str, border=1)
+        pdf.cell(20, 7, str(r.tipo_movimiento), border=1)
+        
+        patente = r.patente_mostrar()
+        pdf.cell(25, 7, str(patente), border=1)
+        
+        empresa = r.empresa_mostrar()
+        pdf.cell(60, 7, str(empresa)[:35], border=1) # Truncate long names
+        
+        conductor = r.conductor_mostrar()
+        pdf.cell(60, 7, str(conductor)[:35], border=1)
         
         producto_str = str(r.producto.tipo) if r.producto else "-"
-        pdf.cell(60, 7, producto_str[:30], border=1)
-        pdf.cell(30, 7, f"{r.pesaje:.0f}", border=1, new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(50, 7, producto_str[:30], border=1)
+        pdf.cell(25, 7, f"{r.pesaje:.0f}", border=1, new_x="LMARGIN", new_y="NEXT")
 
     from django.http import HttpResponse    
     response = HttpResponse(bytes(pdf.output()), content_type='application/pdf')
@@ -691,23 +867,47 @@ def admin_relleno_boletas(request):
     if redir:
         return redir
 
+    from .models import BoletaRelleno, Empresa
+    
     fecha_inicio = request.GET.get('fecha_inicio')
     fecha_fin = request.GET.get('fecha_fin')
-    
+    busq_empresa = request.GET.get('busq_empresa', '').strip()
+    busq_conductor = request.GET.get('busq_conductor', '').strip()
+
     boletas = BoletaRelleno.objects.all().select_related('registro_salida__vehiculo', 'registro_salida__empresa', 'registro_salida__producto').order_by('-fecha_generacion')
-    
+
     if fecha_inicio:
         boletas = boletas.filter(fecha_generacion__gte=fecha_inicio)
     if fecha_fin:
         boletas = boletas.filter(fecha_generacion__lte=f"{fecha_fin} 23:59:59")
-        
+    if busq_empresa:
+        # Ahora busq_empresa es el ID de la empresa desde el <select>
+        try:
+            boletas = boletas.filter(registro_salida__empresa_id=int(busq_empresa))
+        except ValueError:
+            pass
+    if busq_conductor:
+        boletas = boletas.filter(conductor__icontains=busq_conductor)
+
     boletas = boletas[:100]
+
+    # Obtener la lista de empresas que tienen al menos 1 boleta registrada
+    empresas_ids = BoletaRelleno.objects.values_list('registro_salida__empresa_id', flat=True).distinct()
+    empresas_list = Empresa.objects.filter(id__in=empresas_ids).order_by('nombre_razon')
+
+    # Para evitar errores del autoformateador HTML con '==', calculamos 'is_selected' en back-end
+    busq_id = int(busq_empresa) if busq_empresa.isdigit() else None
+    for emp in empresas_list:
+        emp.is_selected = (emp.id == busq_id)
 
     return render(request, 'boletasRelleno.html', {
         'usuario': usuario,
         'boletas': boletas,
         'fecha_inicio': fecha_inicio,
         'fecha_fin': fecha_fin,
+        'busq_empresa': busq_empresa,
+        'busq_conductor': busq_conductor,
+        'empresas_list': empresas_list,
     })
 
 def boleta_relleno_pdf(request, id):
@@ -715,6 +915,8 @@ def boleta_relleno_pdf(request, id):
     from fpdf import FPDF
     from django.utils import timezone
     from django.http import HttpResponse
+    import os
+    from django.conf import settings
 
     usuario, redir = _check_relleno(request, allow_admin=True)
     if redir:
@@ -722,35 +924,48 @@ def boleta_relleno_pdf(request, id):
 
     boleta = get_object_or_404(BoletaRelleno, id=id)
 
+    # Ruta absoluta al logo usando BASE_DIR de Django
+    LOGO_PATH = os.path.join(str(settings.BASE_DIR), 'img', 'Logo-Tocopilla-Color.png')
+    print(f"DEBUG LOGO_PATH: {LOGO_PATH}")
+    print(f"DEBUG LOGO EXISTS: {os.path.exists(LOGO_PATH)}")
+
     class PDF(FPDF):
         def header(self):
             pass
 
         def footer(self):
             pass
-            
+
         def print_ticket(self, title):
-            # Ticket Header
+            top_y = self.get_y()
+
+            # Logo en esquina superior izquierda (imagen con color)
+            if os.path.exists(LOGO_PATH):
+                self.image(LOGO_PATH, x=10, y=top_y, w=47)
+
+            # Título centrado
+            self.set_y(top_y)
             self.set_font('helvetica', 'B', 14)
             self.cell(0, 8, 'BOLETA DE RELLENO', border=False, new_x="LMARGIN", new_y="NEXT", align='C')
             self.set_font('helvetica', 'B', 11)
             self.cell(0, 6, title, border=False, new_x="LMARGIN", new_y="NEXT", align='C')
             self.ln(4)
-            
+
             # Formateo de fecha
             fecha_local = timezone.localtime(boleta.fecha_generacion)
             fecha_str = fecha_local.strftime("%d/%m/%Y")
             hora_str = fecha_local.strftime("%H:%M")
             producto_str = str(boleta.registro_salida.producto.tipo) if boleta.registro_salida.producto else "Sin especificar"
-            
+
             # Dimensiones de la tabla
             w_col1 = 45
             w_col2 = 100
             h_row = 7
-            
+
             # Centrar la tabla (Página A4 width = 210, márgenes = 10 -> ancho útil = 190. Ancho tabla = 145)
             offset = (190 - (w_col1 + w_col2)) / 2
-            
+
+
             self.set_font('helvetica', '', 10)
             # Formatear pesos omitiendo '.00'
             def format_peso(peso):
@@ -1138,6 +1353,9 @@ def gestionar_solicitud(request, id):
             solicitud.estado = 'APROBADO'
         elif accion == 'rechazar':
             solicitud.estado = 'RECHAZADO'
+            motivo = request.POST.get('motivo_rechazo')
+            if motivo:
+                solicitud.motivo_rechazo = motivo.strip()
         solicitud.save()
     return redirect('garaje:admin_solicitudes')
 

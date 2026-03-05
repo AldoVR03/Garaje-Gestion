@@ -199,10 +199,43 @@ class ChecklistForm(forms.ModelForm):
 
 # ─── Formularios del módulo Relleno ───────────────────────────────────────────
 
-from .models import Empresa, VehiculoRelleno, Producto, RegistroRelleno
+from .models import Empresa, VehiculoRelleno, Producto, RegistroRelleno, TransportistaRelleno
 
 
 class EmpresaForm(forms.ModelForm):
+    REGION_CHOICES = [
+        ('', 'Seleccione una región'),
+        ('Antofagasta', 'Antofagasta'),
+        ('Arica y parinacota', 'Arica y parinacota'),
+        ('Tarapacá', 'Tarapacá'),
+    ]
+
+    CIUDADES_CHOICES = [
+        ('', 'Seleccione una ciudad'),
+        ('Antofagasta', 'Antofagasta'),
+        ('Megillones', 'Megillones'),
+        ('Sierra Gorda', 'Sierra Gorda'),
+        ('Taltal', 'Taltal'),
+        ('Calama', 'Calama'),
+        ('Ollagua', 'Ollagua'),
+        ('San pedro de Atacama', 'San pedro de Atacama'),
+        ('María Elena', 'María Elena'),
+        ('Tocopilla', 'Tocopilla'),
+        ('Arica', 'Arica'),
+        ('Camarones', 'Camarones'),
+        ('General Lagos', 'General Lagos'),
+        ('Putre', 'Putre'),
+        ('Camiña Colchone', 'Camiña Colchone'),
+        ('Huara', 'Huara'),
+        ('Pica', 'Pica'),
+        ('Pozo Almonte', 'Pozo Almonte'),
+        ('Iquique', 'Iquique'),
+        ('Alto Hospicio', 'Alto Hospicio'),
+    ]
+
+    region = forms.ChoiceField(choices=REGION_CHOICES, widget=forms.Select(attrs={'id': 'id_region'}))
+    ciudad = forms.ChoiceField(choices=CIUDADES_CHOICES, widget=forms.Select(attrs={'id': 'id_ciudad'}))
+
     class Meta:
         model = Empresa
         fields = ['nombre_razon', 'razon_social', 'rut', 'giro', 'direccion', 'region', 'ciudad', 'pais', 'fono']
@@ -242,6 +275,57 @@ class EmpresaForm(forms.ModelForm):
         return f"{cuerpo_fmt}-{dv}"
 
 
+class TransportistaRellenoForm(forms.ModelForm):
+    class Meta:
+        model = TransportistaRelleno
+        fields = ['nombre', 'rut', 'empresa', 'vencimiento_licencia']
+        widgets = {
+            'rut': forms.TextInput(attrs={
+                'id': 'id_transportista_rut',
+                'maxlength': '12',
+                'placeholder': 'Ej: 12.345.678-9',
+                'autocomplete': 'off',
+                'oninput': 'checkRut(this)',
+            }),
+            'vencimiento_licencia': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+    def clean_rut(self):
+        """Normaliza el RUT: acepta con o sin puntos/guion, guarda como XX.XXX.XXX-X."""
+        rut = self.cleaned_data.get('rut', '').strip()
+        # Elimina puntos y espacios, convierte a mayúsculas
+        rut_limpio = rut.replace('.', '').replace(' ', '').upper()
+
+        if len(rut_limpio) < 2:
+            raise forms.ValidationError("RUT inválido (muy corto).")
+
+        # Si tiene guion, separar cuerpo y dv; si no, el último char es el dv
+        if '-' in rut_limpio:
+            partes = rut_limpio.split('-', 1)
+            cuerpo, dv = partes[0], partes[1]
+        else:
+            dv = rut_limpio[-1]
+            cuerpo = rut_limpio[:-1]
+
+        if not cuerpo.isdigit():
+            raise forms.ValidationError("La parte numérica del RUT solo debe contener dígitos.")
+        if not (dv.isdigit() or dv == 'K'):
+            raise forms.ValidationError("El dígito verificador del RUT es inválido.")
+
+        # Formatear cuerpo con puntos cada 3 dígitos desde la derecha
+        cuerpo_fmt = ''
+        for i, ch in enumerate(reversed(cuerpo)):
+            if i > 0 and i % 3 == 0:
+                cuerpo_fmt = '.' + cuerpo_fmt
+            cuerpo_fmt = ch + cuerpo_fmt
+        return f"{cuerpo_fmt}-{dv}"
+
+
 class VehiculoRellenoForm(forms.ModelForm):
     class Meta:
         model = VehiculoRelleno
@@ -272,9 +356,19 @@ class ProductoForm(forms.ModelForm):
 
 
 class RegistroRellenoForm(forms.ModelForm):
+    tipo_ingreso = forms.ChoiceField(
+        choices=[('EMPRESA', 'Empresa'), ('PARTICULAR', 'Particular')],
+        initial='EMPRESA',
+        widget=forms.RadioSelect(attrs={'class': 'tipo-ingreso-radio'})
+    )
+
     class Meta:
         model = RegistroRelleno
-        fields = ['vehiculo', 'empresa', 'producto', 'pesaje', 'tipo_movimiento', 'fecha_hora']
+        fields = [
+            'tipo_ingreso', 'vehiculo', 'empresa', 'transportista',  # Para empresa
+            'patente_particular', 'conductor_particular',            # Para particular
+            'producto', 'pesaje', 'tipo_movimiento', 'fecha_hora'    # Comunes
+        ]
         widgets = {
             'fecha_hora': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
             'pesaje': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
@@ -282,5 +376,44 @@ class RegistroRellenoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs['class'] = 'form-control'
+        for field_name, field in self.fields.items():
+            if field_name != 'tipo_ingreso':
+                field.widget.attrs['class'] = 'form-control'
+        
+        # Opcionales por defecto para poder validarlos manualmente
+        self.fields['vehiculo'].required = False
+        self.fields['empresa'].required = False
+        self.fields['transportista'].required = False
+        self.fields['patente_particular'].required = False
+        self.fields['conductor_particular'].required = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+        tipo_ingreso = cleaned_data.get('tipo_ingreso', 'EMPRESA')
+        
+        if tipo_ingreso == 'EMPRESA':
+            if not cleaned_data.get('vehiculo'):
+                self.add_error('vehiculo', 'Este campo es obligatorio para el ingreso de Empresa.')
+            if not cleaned_data.get('empresa'):
+                self.add_error('empresa', 'Este campo es obligatorio para el ingreso de Empresa.')
+            if not cleaned_data.get('transportista'):
+                self.add_error('transportista', 'Este campo es obligatorio para el ingreso de Empresa.')
+                
+            # Limpiar datos particulares por si acaso
+            cleaned_data['patente_particular'] = None
+            cleaned_data['conductor_particular'] = None
+            cleaned_data['es_particular'] = False
+            
+        elif tipo_ingreso == 'PARTICULAR':
+            if not cleaned_data.get('patente_particular'):
+                self.add_error('patente_particular', 'Este campo es obligatorio para el ingreso Particular.')
+            if not cleaned_data.get('conductor_particular'):
+                self.add_error('conductor_particular', 'Este campo es obligatorio para el ingreso Particular.')
+                
+            # Limpiar datos de empresa por si acaso
+            cleaned_data['vehiculo'] = None
+            cleaned_data['empresa'] = None
+            cleaned_data['transportista'] = None
+            cleaned_data['es_particular'] = True
+            
+        return cleaned_data

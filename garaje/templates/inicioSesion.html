@@ -181,7 +181,8 @@
                 {% csrf_token %}
                 <div class="form-group">
                     <label for="rut">RUT</label>
-                    <input type="text" id="rut" name="rut" placeholder="11.111.111-1" required oninput="checkRut(this)">
+                    <input type="text" id="rut" name="rut" placeholder="11.111.111-1" maxlength="12" required
+                        oninput="checkRut(this)">
                 </div>
                 <div class="form-group">
                     <label for="clave">Clave</label>
@@ -193,6 +194,7 @@
             <script>
                 function checkRut(rut) {
                     var valor = rut.value.replace(/[^0-9kK]/g, ""); // Eliminar caracteres no válidos
+                    valor = valor.slice(0, 9); // Máximo 9 dígitos (12 chars con puntos y guion)
                     var cuerpo = valor.slice(0, -1);
                     var dv = valor.slice(-1).toUpperCase();
 

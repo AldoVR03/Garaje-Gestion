@@ -1,0 +1,227 @@
+{% extends 'base_admin_relleno.html' %}
+
+{% block title %}Transportistas – Admin Relleno{% endblock %}
+{% block page_title %}Transportistas{% endblock %}
+
+{% block content %}
+<style>
+    /* Modal Styles */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        margin: 5% auto;
+        padding: 2.5rem;
+        border: none;
+        width: 90%;
+        max-width: 600px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        position: relative;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .close {
+        color: #aaa;
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: color 0.2s;
+    }
+
+    .close:hover,
+    .close:focus {
+        color: var(--color-blue-dark);
+        text-decoration: none;
+    }
+</style>
+
+<div style="margin-bottom: 2rem;">
+    <button id="btnNueva" class="btn btn-primary"
+        style="padding: 0.75rem 1.5rem; font-weight: 500; font-size: 0.95rem; box-shadow: 0 4px 10px rgba(78,115,223,0.3);">
+        <i class="fas fa-plus-circle me-2"></i> Añadir Transportista
+    </button>
+</div>
+
+<!-- Modal Formulario -->
+<div id="modalNueva" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2 style="font-size: 1.3rem; font-weight: 600; margin-bottom: 1.5rem; color: var(--color-blue-inst);">
+            <i class="fas fa-id-badge me-2"></i> Registrar Nuevo Transportista
+        </h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div style="display: grid; grid-template-columns: 1fr; gap: 1.25rem;">
+                {% for field in form %}
+                <div>
+                    <label
+                        style="font-size: 0.9rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.4rem;">
+                        {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <p style="color:#e74a3b; font-size:0.8rem; margin-top:0.3rem;">{{ field.errors|join:", " }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div
+                style="margin-top: 2rem; text-align: right; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                <button type="button" class="btn" id="btnCancelar"
+                    style="background: var(--color-gray-light); color: var(--color-gray-text); margin-right: 0.5rem; padding: 0.6rem 1.5rem;">Cancelar</button>
+                <button type="submit" class="btn btn-primary" style="padding: 0.6rem 2rem;">
+                    <i class="fas fa-save me-2"></i> Guardar Transportista
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tabla -->
+<div class="card" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.15rem; font-weight: 600; margin-bottom: 1.5rem;">
+        <i class="fas fa-users-cog me-2" style="color: var(--color-blue-inst);"></i>
+        Transportistas Registrados
+        <span
+            style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem; background: var(--color-gray-light); padding: 0.2rem 0.6rem; border-radius: 12px;">
+            {{ transportistas.count }} totales
+        </span>
+    </h2>
+
+    {% if form.errors %}
+    <div
+        style="background-color: #ffe6e6; border-left: 4px solid #e74a3b; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px;">
+        <p style="color: #e74a3b; margin: 0; font-size: 0.9rem; font-weight: 500;">
+            <i class="fas fa-exclamation-triangle me-2"></i> Ocurrió un error al guardar el transportista. Por favor,
+            revisa el formulario.
+        </p>
+    </div>
+    {% endif %}
+
+    {% if transportistas %}
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.95rem;">
+            <thead>
+                <tr style="background: var(--color-gray-light); text-align: left;">
+                    <th
+                        style="padding: 0.8rem 1rem; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--color-gray-text);">
+                        Nombre y Apellido</th>
+                    <th
+                        style="padding: 0.8rem 1rem; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--color-gray-text);">
+                        RUT</th>
+                    <th
+                        style="padding: 0.8rem 1rem; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--color-gray-text);">
+                        Empresa Asociada</th>
+                    <th
+                        style="padding: 0.8rem 1rem; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--color-gray-text);">
+                        Venc. Licencia</th>
+                    <th
+                        style="padding: 0.8rem 1rem; border-bottom: 2px solid var(--border-color); font-weight: 600; color: var(--color-gray-text);">
+                        Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in transportistas %}
+                <tr style="border-bottom: 1px solid var(--border-color); transition: background-color 0.2s;">
+                    <td style="padding: 0.8rem 1rem; font-weight: 500; color: var(--color-blue-dark);">{{ t.nombre }}
+                    </td>
+                    <td style="padding: 0.8rem 1rem;">{{ t.rut }}</td>
+                    <td style="padding: 0.8rem 1rem;">
+                        <span
+                            style="background: rgba(78, 115, 223, 0.1); color: var(--color-blue-inst); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 500; font-size: 0.85rem;">
+                            {{ t.empresa.nombre_razon }}
+                        </span>
+                    </td>
+                    <td style="padding: 0.8rem 1rem; font-weight: 500;">{{ t.vencimiento_licencia|date:"d/m/Y" }}</td>
+                    <td style="padding: 0.8rem 1rem;">
+                        <form method="post" action="{% url 'garaje:admin_relleno_transportista_eliminar' t.id %}"
+                            onsubmit="return confirm('¿Estás seguro de eliminar al transportista {{ t.nombre|escapejs }}?');">
+                            {% csrf_token %}
+                            <button type="submit"
+                                style="background: linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.35rem 0.85rem; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                                <i class="fas fa-trash me-1"></i> Eliminar
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div
+        style="text-align: center; padding: 3rem 0; background: var(--color-gray-light); border-radius: 8px; border: 1px dashed var(--border-color);">
+        <i class="fas fa-id-card mb-3" style="font-size: 2.5rem; color: #cbd5e1;"></i>
+        <p style="color: var(--color-gray-text); font-size: 1rem; margin: 0;">No hay transportistas registrados aún.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var modal = document.getElementById("modalNueva");
+    var btn = document.getElementById("btnNueva");
+    var span = document.getElementsByClassName("close")[0];
+    var btnCancelar = document.getElementById("btnCancelar");
+
+    function closeModal() {
+        modal.style.display = "none";
+    }
+
+    // Open modal
+    btn.onclick = function () {
+        modal.style.display = "block";
+    }
+
+    // Close modal
+    span.onclick = closeModal;
+    btnCancelar.onclick = closeModal;
+
+    window.onclick = function (event) {
+        if (event.target == modal) {
+            closeModal();
+        }
+    }
+
+    // Si hubo error de formulario tras POST, reabrir el modal
+    {% if form.errors %} modal.style.display = "block"; {% endif %}
+
+    function checkRut(rut) {
+        var valor = rut.value.replace(/[^0-9kK]/g, ""); // Eliminar caracteres no válidos
+        valor = valor.slice(0, 9); // Máximo 9 dígitos para RUT de persona (XX.XXX.XXX-X = 12 chars)
+        var cuerpo = valor.slice(0, -1);
+        var dv = valor.slice(-1).toUpperCase();
+
+        if (valor.length < 2) return;
+
+        rut.value = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + dv;
+    }
+</script>
+{% endblock %}

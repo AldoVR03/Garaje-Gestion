@@ -19,7 +19,7 @@
                 </span>
             </h2>
             <form method="get" id="formFiltros"
-                style="display: flex; flex-direction: row; align-items: center; gap: 1rem; flex-wrap: nowrap; margin-top: 0.5rem;">
+                style="display: flex; flex-direction: row; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem;">
                 <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
                     <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Desde:</label>
                     <input type="date" name="fecha_inicio" value="{{ fecha_inicio|default_if_none:'' }}"
@@ -30,12 +30,28 @@
                     <input type="date" name="fecha_fin" value="{{ fecha_fin|default_if_none:'' }}"
                         class="form-control form-control-sm" style="width:auto; display:inline-block; margin:0;">
                 </div>
+                <div style="display: flex; align-items: center; gap: 1rem; white-space: nowrap;">
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Empresa:</label>
+                    <select name="busq_empresa" class="form-control form-control-sm"
+                        style="width:180px; display:inline-block; margin:0;">
+                        <option value="">Todas</option>
+                        {% for emp in empresas_list %}
+                        <option value="{{ emp.id }}" {% if emp.is_selected %}selected{% endif %}>
+                            {{ emp.nombre_razon }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <label style="font-size:0.85rem; color:var(--color-gray-text); margin:0;">Conductor:</label>
+                    <input type="text" name="busq_conductor" value="{{ busq_conductor|default:'' }}"
+                        placeholder="Buscar conductor..." class="form-control form-control-sm"
+                        style="width:150px; display:inline-block; margin:0;">
+                </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; white-space: nowrap;">
                     <button type="submit" class="btn btn-sm"
                         style="background:var(--color-gray-light); border:1px solid var(--border-color); padding:0.25rem 0.8rem; margin:0;">
-                        <i class="fas fa-filter"></i> Filtrar
+                        <i class="fas fa-search"></i> Buscar
                     </button>
-                    {% if fecha_inicio or fecha_fin %}
+                    {% if fecha_inicio or fecha_fin or busq_empresa or busq_conductor %}
                     <a href="{% url 'garaje:admin_relleno_boletas' %}" class="btn btn-sm"
                         style="background:transparent; border:none; color:#e74a3b; text-decoration:underline; font-size:0.85rem; padding:0.25rem 0.5rem; margin:0;">
                         Limpiar

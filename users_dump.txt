@@ -1,3 +1,0 @@
-RUT: '21272226-k' | Nombre (Clave): 'aldo' | Rol: 'Admin'
-RUT: '21.272.226-0' | Nombre (Clave): 'Misael Riqulme' | Rol: 'Usuario'
-RUT: '12.345.678-9' | Nombre (Clave): 'wiliam' | Rol: 'Funcionario'

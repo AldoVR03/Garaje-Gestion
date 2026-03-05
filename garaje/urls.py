@@ -27,8 +27,13 @@ urlpatterns = [
     # Admin Relleno URLs
     path('homeAdminRelleno/', views.homeAdminRelleno, name='homeAdminRelleno'),
     path('relleno/empresas/', views.admin_relleno_empresas, name='admin_relleno_empresas'),
+    path('relleno/empresas/<int:id>/eliminar/', views.admin_relleno_empresa_eliminar, name='admin_relleno_empresa_eliminar'),
+    path('relleno/transportistas/', views.admin_relleno_transportistas, name='admin_relleno_transportistas'),
+    path('relleno/transportistas/<int:id>/eliminar/', views.admin_relleno_transportista_eliminar, name='admin_relleno_transportista_eliminar'),
     path('relleno/vehiculos/', views.admin_relleno_vehiculos, name='admin_relleno_vehiculos'),
+    path('relleno/vehiculos/<int:id>/eliminar/', views.admin_relleno_vehiculo_eliminar, name='admin_relleno_vehiculo_eliminar'),
     path('relleno/productos/', views.admin_relleno_productos, name='admin_relleno_productos'),
+    path('relleno/productos/<int:id>/eliminar/', views.admin_relleno_producto_eliminar, name='admin_relleno_producto_eliminar'),
     path('relleno/registros/', views.admin_relleno_registros, name='admin_relleno_registros'),
     path('relleno/registros/pdf/', views.admin_relleno_registros_pdf, name='admin_relleno_registros_pdf'),
     path('relleno/boletas/', views.admin_relleno_boletas, name='admin_relleno_boletas'),

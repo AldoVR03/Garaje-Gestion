@@ -1,130 +1,240 @@
 {% extends 'base_admin_relleno.html' %}
-
 {% block title %}Empresas – Admin Relleno{% endblock %}
 {% block page_title %}Empresas{% endblock %}
 
 {% block content %}
+<style>
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+    }
 
-<!-- Formulario de nueva empresa -->
-<div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
-    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; color: var(--color-blue-inst);">
-        <i class="fas fa-plus-circle me-2"></i>Agregar Empresa
-    </h2>
-    <form method="post" novalidate>
-        {% csrf_token %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;">
-            {% for field in form %}
-            <div>
-                <label
-                    style="font-size: 0.85rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.25rem;">
-                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
-                </label>
-                {{ field }}
-                {% if field.errors %}
-                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
-                {% endif %}
+    .modal-content {
+        background-color: #fefefe;
+        margin: 4% auto;
+        padding: 2.5rem;
+        border: none;
+        width: 90%;
+        max-width: 700px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        position: relative;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .close {
+        color: #aaa;
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .close:hover {
+        color: var(--color-blue-dark);
+    }
+</style>
+
+<div style="margin-bottom:2rem;">
+    <button id="btnNueva" class="btn btn-primary"
+        style="padding:0.75rem 1.5rem; font-weight:500; font-size:0.95rem; box-shadow:0 4px 10px rgba(78,115,223,0.3);">
+        <i class="fas fa-plus-circle me-2"></i> Agregar Empresa
+    </button>
+</div>
+
+<!-- Modal Formulario -->
+<div id="modalNueva" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2 style="font-size:1.3rem; font-weight:600; margin-bottom:1.5rem; color:var(--color-blue-inst);">
+            <i class="fas fa-building me-2"></i> Nueva Empresa
+        </h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+                {% for field in form %}
+                <div>
+                    <label
+                        style="font-size:0.9rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.4rem;">
+                        {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}<p style="color:#e74a3b; font-size:0.8rem; margin-top:0.3rem;">{{
+                        field.errors|join:", " }}</p>{% endif %}
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
-        </div>
-        <div style="margin-top: 1.25rem;">
-            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
-                <i class="fas fa-save me-2"></i>Guardar
-            </button>
-        </div>
-    </form>
+            <div
+                style="margin-top:2rem; text-align:right; border-top:1px solid var(--border-color); padding-top:1.5rem;">
+                <button type="button" id="btnCancelar" class="btn"
+                    style="background:var(--color-gray-light); color:var(--color-gray-text); margin-right:0.5rem; padding:0.6rem 1.5rem;">Cancelar</button>
+                <button type="submit" class="btn btn-primary" style="padding:0.6rem 2rem;">
+                    <i class="fas fa-save me-2"></i> Guardar Empresa
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Tabla de empresas -->
-<div class="card" style="padding: 1.5rem;">
-    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">
-        <i class="fas fa-building me-2" style="color: var(--color-blue-inst);"></i>
+<div class="card" style="padding:1.5rem;">
+    <h2 style="font-size:1.1rem; font-weight:600; margin-bottom:1rem;">
+        <i class="fas fa-building me-2" style="color:var(--color-blue-inst);"></i>
         Empresas registradas
         <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
             ({{ empresas.count }})
         </span>
     </h2>
 
+    {% if form.errors %}
+    <div
+        style="background:#ffe6e6; border-left:4px solid #e74a3b; padding:1rem; margin-bottom:1.5rem; border-radius:4px;">
+        <p style="color:#e74a3b; margin:0; font-size:0.9rem; font-weight:500;"><i
+                class="fas fa-exclamation-triangle me-2"></i> Error al guardar. Revisa el formulario.</p>
+    </div>
+    {% endif %}
+
     {% if empresas %}
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
             <thead>
-                <tr style="background: var(--color-gray-light); text-align: left;">
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Empresa</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Razón Social</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">RUT</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Giro</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Ciudad</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Fono</th>
+                <tr style="background:var(--color-gray-light); text-align:left;">
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Empresa</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Razón Social</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">RUT</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Giro</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Ciudad</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Fono</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for empresa in empresas %}
-                <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 0.6rem 0.8rem; font-weight: 500;">{{ empresa.nombre_razon }}</td>
-                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.razon_social|default:"—" }}</td>
-                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.rut }}</td>
-                    <td style="padding: 0.6rem 0.8rem; color: var(--color-gray-text);">{{ empresa.giro }}</td>
-                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.ciudad }}</td>
-                    <td style="padding: 0.6rem 0.8rem;">{{ empresa.fono }}</td>
+                <tr style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.6rem 0.8rem; font-weight:500;">{{ empresa.nombre_razon }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ empresa.razon_social|default:"—" }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ empresa.rut }}</td>
+                    <td style="padding:0.6rem 0.8rem; color:var(--color-gray-text);">{{ empresa.giro }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ empresa.ciudad }}</td>
+                    <td style="padding:0.6rem 0.8rem;">{{ empresa.fono }}</td>
+                    <td style="padding:0.6rem 0.8rem;">
+                        <form method="post" action="{% url 'garaje:admin_relleno_empresa_eliminar' empresa.id %}"
+                            onsubmit="return confirm('¿Eliminar la empresa «{{ empresa.nombre_razon|escapejs }}»?');">
+                            {% csrf_token %}
+                            <button type="submit"
+                                style="background:linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.3rem 0.8rem; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                                <i class="fas fa-trash me-1"></i> Eliminar
+                            </button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-    <p style="color: var(--color-gray-text); text-align: center; padding: 2rem 0;">
-        <i class="fas fa-inbox" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+    <p style="color:var(--color-gray-text); text-align:center; padding:2rem 0;">
+        <i class="fas fa-inbox" style="font-size:2rem; display:block; margin-bottom:0.5rem; opacity:0.4;"></i>
         No hay empresas registradas aún.
     </p>
     {% endif %}
 </div>
-
 {% endblock %}
 
 {% block extra_js %}
 <script>
+    var modal = document.getElementById("modalNueva");
+    var btn = document.getElementById("btnNueva");
+    var span = document.getElementsByClassName("close")[0];
+    var btnCancelar = document.getElementById("btnCancelar");
+
+    function closeModal() { modal.style.display = "none"; }
+    btn.onclick = function () { modal.style.display = "block"; };
+    span.onclick = closeModal;
+    btnCancelar.onclick = closeModal;
+    window.onclick = function (e) { if (e.target == modal) closeModal(); };
+
+    {% if form.errors %} modal.style.display = "block"; {% endif %}
+
+    // RUT formatter (empresa – sin límite de dígitos)
     (function () {
         var input = document.getElementById('id_empresa_rut');
         if (!input) return;
 
         function formatRut(raw) {
-            // Conserva sólo dígitos y la letra K al final
             var clean = raw.replace(/[^0-9kK]/g, '').toUpperCase();
             if (clean.length === 0) return '';
-
-            // Separar cuerpo y dígito verificador
             var dv = clean.slice(-1);
             var body = clean.slice(0, -1);
-
-            // Agregar puntos al cuerpo cada 3 dígitos (desde la derecha)
             var bodyFmt = '';
             for (var i = 0; i < body.length; i++) {
                 var posFromRight = body.length - 1 - i;
-                if (posFromRight > 0 && posFromRight % 3 === 0) {
-                    bodyFmt += '.';
-                }
+                if (posFromRight > 0 && posFromRight % 3 === 0) bodyFmt += '.';
                 bodyFmt += body[i];
             }
-
             return body.length > 0 ? bodyFmt + '-' + dv : dv;
         }
 
-        input.addEventListener('input', function (e) {
-            var pos = input.selectionStart;
-            var prev = input.value;
+        input.addEventListener('input', function () {
+            var pos = this.selectionStart;
+            var prev = this.value;
             var formatted = formatRut(prev);
-            input.value = formatted;
-
-            // Mantener el cursor al final si el usuario estaba al final
-            if (pos >= prev.length) {
-                input.setSelectionRange(formatted.length, formatted.length);
-            }
+            this.value = formatted;
+            if (pos >= prev.length) this.setSelectionRange(formatted.length, formatted.length);
         });
+        input.addEventListener('blur', function () { this.value = formatRut(this.value); });
+    })();
 
-        // Al perder el foco reaplica por si acaso
-        input.addEventListener('blur', function () {
-            input.value = formatRut(input.value);
-        });
+    // Region–Ciudad dynamic filtering
+    (function () {
+        var regionSelect = document.getElementById('id_region');
+        var ciudadSelect = document.getElementById('id_ciudad');
+        if (!regionSelect || !ciudadSelect) return;
+
+        var ciudadesPorRegion = {
+            'Antofagasta': ['Antofagasta', 'Megillones', 'Sierra Gorda', 'Taltal', 'Calama', 'Ollagua', 'San pedro de Atacama', 'María Elena', 'Tocopilla'],
+            'Arica y parinacota': ['Arica', 'Camarones', 'General Lagos', 'Putre'],
+            'Tarapacá': ['Camiña Colchone', 'Huara', 'Pica', 'Pozo Almonte', 'Iquique', 'Alto Hospicio']
+        };
+
+        var ciudadActual = ciudadSelect.value;
+
+        function actualizarCiudades() {
+            var region = regionSelect.value;
+            var ciudades = ciudadesPorRegion[region] || [];
+            ciudadSelect.innerHTML = '<option value="">Seleccione una ciudad</option>';
+            ciudades.forEach(function (ciudad) {
+                var option = document.createElement('option');
+                option.value = ciudad;
+                option.textContent = ciudad;
+                if (ciudad === ciudadActual) option.selected = true;
+                ciudadSelect.appendChild(option);
+            });
+        }
+
+        regionSelect.addEventListener('change', function () { ciudadActual = ''; actualizarCiudades(); });
+        actualizarCiudades();
     })();
 </script>
 {% endblock %}

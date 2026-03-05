@@ -1,74 +1,172 @@
 {% extends 'base_admin_relleno.html' %}
-
 {% block title %}Productos – Admin Relleno{% endblock %}
 {% block page_title %}Productos{% endblock %}
 
 {% block content %}
+<style>
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.5);
+    }
 
-<!-- Formulario de nuevo producto -->
-<div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
-    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem; color: var(--color-blue-inst);">
-        <i class="fas fa-plus-circle me-2"></i>Agregar Producto
-    </h2>
-    <form method="post" novalidate>
-        {% csrf_token %}
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;">
-            {% for field in form %}
-            <div>
-                <label
-                    style="font-size: 0.85rem; font-weight: 500; color: var(--color-gray-text); display: block; margin-bottom: 0.25rem;">
-                    {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
-                </label>
-                {{ field }}
-                {% if field.errors %}
-                <p style="color:#e74a3b; font-size:0.78rem; margin-top:0.2rem;">{{ field.errors|join:", " }}</p>
-                {% endif %}
+    .modal-content {
+        background-color: #fefefe;
+        margin: 6% auto;
+        padding: 2.5rem;
+        border: none;
+        width: 90%;
+        max-width: 520px;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        position: relative;
+        animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .close {
+        color: #aaa;
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .close:hover {
+        color: var(--color-blue-dark);
+    }
+</style>
+
+<div style="margin-bottom:2rem;">
+    <button id="btnNueva" class="btn btn-primary"
+        style="padding:0.75rem 1.5rem; font-weight:500; font-size:0.95rem; box-shadow:0 4px 10px rgba(78,115,223,0.3);">
+        <i class="fas fa-plus-circle me-2"></i> Agregar Producto
+    </button>
+</div>
+
+<!-- Modal Formulario -->
+<div id="modalNueva" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2 style="font-size:1.3rem; font-weight:600; margin-bottom:1.5rem; color:var(--color-blue-inst);">
+            <i class="fas fa-box me-2"></i> Nuevo Producto
+        </h2>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            <div style="display:grid; grid-template-columns:1fr; gap:1.25rem;">
+                {% for field in form %}
+                <div>
+                    <label
+                        style="font-size:0.9rem; font-weight:500; color:var(--color-gray-text); display:block; margin-bottom:0.4rem;">
+                        {{ field.label }}{% if field.field.required %} <span style="color:#e74a3b;">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}<p style="color:#e74a3b; font-size:0.8rem; margin-top:0.3rem;">{{
+                        field.errors|join:", " }}</p>{% endif %}
+                </div>
+                {% endfor %}
             </div>
-            {% endfor %}
-        </div>
-        <div style="margin-top: 1.25rem;">
-            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem;">
-                <i class="fas fa-save me-2"></i>Guardar
-            </button>
-        </div>
-    </form>
+            <div
+                style="margin-top:2rem; text-align:right; border-top:1px solid var(--border-color); padding-top:1.5rem;">
+                <button type="button" id="btnCancelar" class="btn"
+                    style="background:var(--color-gray-light); color:var(--color-gray-text); margin-right:0.5rem; padding:0.6rem 1.5rem;">Cancelar</button>
+                <button type="submit" class="btn btn-primary" style="padding:0.6rem 2rem;">
+                    <i class="fas fa-save me-2"></i> Guardar Producto
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <!-- Tabla de productos -->
-<div class="card" style="padding: 1.5rem;">
-    <h2 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">
-        <i class="fas fa-box me-2" style="color: #f6c23e;"></i>
+<div class="card" style="padding:1.5rem;">
+    <h2 style="font-size:1.1rem; font-weight:600; margin-bottom:1rem;">
+        <i class="fas fa-box me-2" style="color:#f6c23e;"></i>
         Productos registrados
         <span style="font-size:0.85rem; font-weight:400; color:var(--color-gray-text); margin-left:0.5rem;">
             ({{ productos.count }})
         </span>
     </h2>
 
+    {% if form.errors %}
+    <div
+        style="background:#ffe6e6; border-left:4px solid #e74a3b; padding:1rem; margin-bottom:1.5rem; border-radius:4px;">
+        <p style="color:#e74a3b; margin:0; font-size:0.9rem; font-weight:500;"><i
+                class="fas fa-exclamation-triangle me-2"></i> Error al guardar. Revisa el formulario.</p>
+    </div>
+    {% endif %}
+
     {% if productos %}
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
             <thead>
-                <tr style="background: var(--color-gray-light); text-align: left;">
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Tipo</th>
-                    <th style="padding: 0.6rem 0.8rem; border-bottom: 2px solid var(--border-color);">Descripción</th>
+                <tr style="background:var(--color-gray-light); text-align:left;">
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Tipo</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Descripción</th>
+                    <th style="padding:0.6rem 0.8rem; border-bottom:2px solid var(--border-color);">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for p in productos %}
-                <tr style="border-bottom: 1px solid var(--border-color);">
-                    <td style="padding: 0.6rem 0.8rem; font-weight: 600;">{{ p.tipo }}</td>
-                    <td style="padding: 0.6rem 0.8rem; color: var(--color-gray-text);">{{ p.descripcion }}</td>
+                <tr style="border-bottom:1px solid var(--border-color);">
+                    <td style="padding:0.6rem 0.8rem; font-weight:600;">{{ p.tipo }}</td>
+                    <td style="padding:0.6rem 0.8rem; color:var(--color-gray-text);">{{ p.descripcion }}</td>
+                    <td style="padding:0.6rem 0.8rem;">
+                        <form method="post" action="{% url 'garaje:admin_relleno_producto_eliminar' p.id %}"
+                            onsubmit="return confirm('¿Eliminar el producto «{{ p.tipo|escapejs }}»?');">
+                            {% csrf_token %}
+                            <button type="submit"
+                                style="background:linear-gradient(135deg,#e74a3b,#be2617); color:#fff; border:none; border-radius:6px; padding:0.3rem 0.8rem; font-size:0.82rem; font-weight:600; cursor:pointer;">
+                                <i class="fas fa-trash me-1"></i> Eliminar
+                            </button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-    <p style="color: var(--color-gray-text); text-align: center; padding: 2rem 0;">
-        <i class="fas fa-box-open" style="font-size: 2rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+    <p style="color:var(--color-gray-text); text-align:center; padding:2rem 0;">
+        <i class="fas fa-box-open" style="font-size:2rem; display:block; margin-bottom:0.5rem; opacity:0.4;"></i>
         No hay productos registrados aún.
     </p>
     {% endif %}
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script>
+    var modal = document.getElementById("modalNueva");
+    var btn = document.getElementById("btnNueva");
+    var span = document.getElementsByClassName("close")[0];
+    var btnCancelar = document.getElementById("btnCancelar");
+
+    function closeModal() { modal.style.display = "none"; }
+    btn.onclick = function () { modal.style.display = "block"; };
+    span.onclick = closeModal;
+    btnCancelar.onclick = closeModal;
+    window.onclick = function (e) { if (e.target == modal) closeModal(); };
+
+    {% if form.errors %} modal.style.display = "block"; {% endif %}
+</script>
 {% endblock %}

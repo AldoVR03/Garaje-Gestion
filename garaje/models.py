@@ -113,6 +113,7 @@ class Solicitud(models.Model):
         ('FINALIZADO', 'Finalizado'),
     ]
     estado = models.CharField(max_length=50, choices=estado_solicitud, default='PENDIENTE')
+    motivo_rechazo = models.TextField(blank=True, null=True)
     tarea = models.CharField(max_length=50)
     
     # Mileage Tracking
@@ -280,6 +281,21 @@ class Empresa(models.Model):
         verbose_name_plural = 'Empresas'
 
 
+class TransportistaRelleno(models.Model):
+    """Transportista (conductor externo) asociado a una empresa de relleno."""
+    nombre = models.CharField(max_length=150, verbose_name='Nombre completo')
+    rut = models.CharField(max_length=20, unique=True, verbose_name='RUT')
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, verbose_name='Empresa')
+    vencimiento_licencia = models.DateField(verbose_name='Vencimiento Licencia de Conducir')
+
+    def __str__(self):
+        return f"{self.nombre} ({self.rut})"
+
+    class Meta:
+        verbose_name = 'Transportista Relleno'
+        verbose_name_plural = 'Transportistas Relleno'
+
+
 class VehiculoRelleno(models.Model):
     """Camión / vehículo de relleno."""
     ESTADO_CHOICES = [
@@ -323,15 +339,44 @@ class RegistroRelleno(models.Model):
         ('SALIDA', 'Salida'),
     ]
 
-    vehiculo = models.ForeignKey(VehiculoRelleno, on_delete=models.CASCADE, verbose_name='Vehículo')
-    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, verbose_name='Empresa')
+    es_particular = models.BooleanField(default=False, verbose_name='Es Persona Particular')
+
+    # Datos para Empresa
+    vehiculo = models.ForeignKey(VehiculoRelleno, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Vehículo Empresa')
+    empresa = models.ForeignKey(Empresa, on_delete=models.CASCADE, null=True, blank=True, verbose_name='Empresa')
+    transportista = models.ForeignKey(TransportistaRelleno, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Transportista')
+
+    # Datos para Particular
+    patente_particular = models.CharField(max_length=15, blank=True, null=True, verbose_name='Patente Particular')
+    conductor_particular = models.CharField(max_length=150, blank=True, null=True, verbose_name='Conductor Particular')
+
     producto = models.ForeignKey(Producto, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='Producto')
     pesaje = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Pesaje (ton)')
     tipo_movimiento = models.CharField(max_length=10, choices=MOVIMIENTO_CHOICES, verbose_name='Entrada / Salida')
     fecha_hora = models.DateTimeField(verbose_name='Fecha y hora')
 
+    def patente_mostrar(self):
+        if self.es_particular:
+            return self.patente_particular
+        return self.vehiculo.patente if self.vehiculo else "Sin Patente"
+
+    def conductor_mostrar(self):
+        if self.es_particular:
+            return self.conductor_particular
+        return self.transportista.nombre if self.transportista else "Desconocido"
+        
+    def empresa_mostrar(self):
+        if self.es_particular:
+            return "PARTICULAR"
+        return self.empresa.nombre_razon if self.empresa else "Desconocida"
+
+    def vehiculo_id_safe(self):
+        if self.es_particular:
+            return f"particular_{self.patente_particular}"
+        return str(self.vehiculo.id) if self.vehiculo else ""
+
     def __str__(self):
-        return f"{self.tipo_movimiento} - {self.vehiculo.patente} ({self.fecha_hora:%d/%m/%Y %H:%M})"
+        return f"{self.tipo_movimiento} - {self.patente_mostrar()} ({self.fecha_hora:%d/%m/%Y %H:%M})"
 
     class Meta:
         verbose_name = 'Registro Relleno'

@@ -1,0 +1,75 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# === Entorno virtual ===
+my_env/
+env/
+venv/
+ENV/
+.venv/
+
+# === Django ===
+db.sqlite3
+*.log
+debug.log
+local_settings.py
+.env
+.env.*
+
+# === Archivos de build y estáticos generados ===
+staticfiles_build/
+staticfiles/
+static_root/
+
+# === Archivos de media (uploads de usuarios) ===
+# media/     <-- descomenta si no quieres subir imágenes al repo
+
+# === IDEs y editores ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# === Scripts de depuración temporales ===
+compare_output.txt
+compare_ruts.py
+compare_users.py
+debug_areas.py
+debug_output.txt
+debug_roles.py
+debug_users.py
+find_william.py
+fix_mismatch.py
+list_vehicles.py
+reproduce_issue.py
+reproduce_login_issue.py
+setup_rep_test.py
+test_crear_solicitud.py
+test_form_visibility.py
+test_visibility.py
+update_areas.py
+verify_manual_exit.py
+verify_rep_interface.py
+verify_rep_sidebar.py
+verify_routing.py
+output.txt
+users_dump.txt
+roles_dump.txt
+roles_dump_utf8.txt
+freeze.txt
+freeze_utf8.txt
+migration_log.txt
+datadump.json
+
+# === Migraciones cache ===
+garaje/migrations/__pycache__/
+garaje/__pycache__/
+gestiongaraje/__pycache__/

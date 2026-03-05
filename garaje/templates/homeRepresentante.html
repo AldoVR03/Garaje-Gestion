@@ -56,6 +56,11 @@
                                 class="badge {% if solicitud.estado == 'PENDIENTE' %}badge-warning{% elif solicitud.estado == 'APROBADO' %}badge-success{% elif solicitud.estado == 'RECHAZADO' %}badge-danger{% elif solicitud.estado == 'EN_CURSO' %}badge-info{% elif solicitud.estado == 'POR_VALIDAR_LLEGADA' %}badge-warning{% else %}badge-neutral{% endif %}">
                                 {{ solicitud.get_estado_display }}
                             </span>
+                            {% if solicitud.estado == 'RECHAZADO' and solicitud.motivo_rechazo %}
+                            <div style="font-size: 0.8em; color: var(--color-red); margin-top: 4px;">
+                                <strong>Motivo:</strong> {{ solicitud.motivo_rechazo }}
+                            </div>
+                            {% endif %}
                         </td>
                         <td>
                             {% if solicitud.estado == 'APROBADO' %}
