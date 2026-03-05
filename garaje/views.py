@@ -10,6 +10,8 @@ from django.core.cache import cache
 from django.urls import reverse
 from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
+import resend
+resend.api_key = os.environ.get('RESEND_API_KEY')
 
 # ─── Generador de Token de Recuperación ─────────────────────────────────────
 class TokenGeneratorRestablecimientoClave(PasswordResetTokenGenerator):
@@ -127,13 +129,12 @@ def recuperar_clave(request):
                 # 3. Enviar el correo electrónico
                 asunto = "Recuperación de Contraseña - Garaje Municipal"
                 mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
-                send_mail(
-                    asunto,
-                    mensaje_correo,
-                    None,  # usa el remitente predeterminado de settings
-                    [usuario.correo],
-                    fail_silently=False,  # Para que no arroje error 500 si falla la conexión en prod
-                )
+                resend.Emails.send({
+                    "from": "onboarding@resend.dev",
+                    "to": usuario.correo,
+                    "subject": asunto,
+                    "text": mensaje_correo
+                })
 
             # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
             return render(request, 'inicioSesion.html', {
