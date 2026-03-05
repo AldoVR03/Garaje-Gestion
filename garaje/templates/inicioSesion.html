@@ -307,16 +307,20 @@
                 <button class="modal-close" id="btn-cerrar-modal">&times;</button>
             </div>
             <p style="font-size: 14px; color: var(--color-text-light); margin-bottom: 20px; text-align: left;">
-                Ingresa tu correo electrónico registrado y te enviaremos instrucciones para restablecer tu contraseña.
+                Ingresa tu RUT y tu Nombre Completo exactamente como están registrados para cambiar tu contraseña.
             </p>
             <form action="{% url 'garaje:recuperar_clave' %}" method="post">
                 {% csrf_token %}
                 <div class="form-group">
-                    <label for="correo_recuperacion">Correo Institucional</label>
-                    <input type="email" id="correo_recuperacion" name="correo" placeholder="ejemplo@tocopilla.cl"
-                        required>
+                    <label for="rut_recuperacion">RUT</label>
+                    <input type="text" id="rut_recuperacion" name="rut" placeholder="Ej: 11.111.111-1" required
+                        oninput="checkRut(this)">
                 </div>
-                <button type="submit" class="btn-continue">Enviar Instrucciones</button>
+                <div class="form-group">
+                    <label for="nombre_recuperacion">Nombre Completo</label>
+                    <input type="text" id="nombre_recuperacion" name="nombre" placeholder="Ej: Juan Pérez" required>
+                </div>
+                <button type="submit" class="btn-continue">Verificar Datos</button>
                 <button type="button" class="btn-secondary" id="btn-cancelar-modal">Cancelar</button>
             </form>
         </div>
