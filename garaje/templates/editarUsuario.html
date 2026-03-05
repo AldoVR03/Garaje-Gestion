@@ -44,6 +44,35 @@
                 {% csrf_token %}
                 {{ form.as_p }}
 
+                <!-- Cambio de contraseña (opcional al editar) -->
+                <p>
+                    <label for="id_clave_nueva">
+                        <strong>Nueva Contraseña</strong>
+                        <span style="color: var(--color-gray-text); font-size: 0.85em; font-weight:400;">
+                            (dejar vacío para mantener la actual)
+                        </span>
+                    </label>
+                    <input type="password" id="id_clave_nueva" name="clave_nueva"
+                        placeholder="••••••••  Solo completa si deseas cambiarla" autocomplete="new-password">
+                </p>
+                {% if error_clave %}
+                <div
+                    style="background:#f8d7da; color:#721c24; padding:10px; border-radius:6px; margin-bottom:10px; font-size:14px;">
+                    {{ error_clave }}
+                </div>
+                {% endif %}
+
+                <!-- Indicador si el usuario tiene contraseña asignada -->
+                {% if usuarios.clave_hash %}
+                <p style="font-size:0.85em; color:#155724; background:#d4edda; padding:8px 12px; border-radius:6px;">
+                    ✔ Este usuario ya tiene una contraseña asignada.
+                </p>
+                {% else %}
+                <p style="font-size:0.85em; color:#856404; background:#fff3cd; padding:8px 12px; border-radius:6px;">
+                    ⚠ Este usuario aún no tiene contraseña. Asigna una para que pueda iniciar sesión.
+                </p>
+                {% endif %}
+
                 <div style="margin-top: 25px; display: flex; gap: 10px;">
                     <a href="{% url 'garaje:admin_usuario' %}" class="btn btn-ghost"
                         style="flex: 1; text-align: center;">Cancelar</a>

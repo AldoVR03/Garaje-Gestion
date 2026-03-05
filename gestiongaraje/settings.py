@@ -184,3 +184,42 @@ else:
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_URL = '/inicio/'
+
+# ─── Seguridad en producción (Vercel / HTTPS) ────────────────────────────────
+IS_PRODUCTION = 'DATABASE_URL' in os.environ
+
+# Cookies seguras — solo activas en producción (Vercel usa HTTPS)
+SESSION_COOKIE_SECURE = IS_PRODUCTION       # Cookie de sesión solo por HTTPS
+CSRF_COOKIE_SECURE = IS_PRODUCTION          # Cookie CSRF solo por HTTPS
+SESSION_COOKIE_HTTPONLY = True              # Cookie de sesión inaccesible desde JS
+SESSION_COOKIE_SAMESITE = 'Lax'            # Protección CSRF adicional
+CSRF_COOKIE_HTTPONLY = False               # El token CSRF debe ser accesible para el form
+SESSION_COOKIE_AGE = 3600                  # Sesión expira en 1 hora
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True     # Sesión termina al cerrar el navegador
+
+# Cabeceras de seguridad HTTP
+SECURE_BROWSER_XSS_FILTER = True           # X-XSS-Protection
+SECURE_CONTENT_TYPE_NOSNIFF = True         # X-Content-Type-Options: nosniff
+X_FRAME_OPTIONS = 'DENY'                   # Impide iframes (clickjacking)
+
+# Cache en memoria para rate limiting de login
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'garaje-login-cache',
+    }
+}
+
+# ─── Configuración de Correo Electrónico ────────────────────────────────────
+if DEBUG:
+    # En desarrollo local: imprime los correos enviados directamente en la consola interactiva
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+else:
+    # En producción: Configurar tu proveedor SMTP real (ej. SendGrid, Mailgun)
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = True
+

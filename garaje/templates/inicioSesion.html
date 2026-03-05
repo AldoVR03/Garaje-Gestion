@@ -132,6 +132,12 @@
             font-size: 14px;
         }
 
+        .success-msg {
+            background-color: #d4edda;
+            color: #155724;
+            border-color: #c3e6cb;
+        }
+
         .links {
             margin-top: 20px;
             font-size: 14px;
@@ -155,6 +161,84 @@
             text-align: center;
             font-size: 13px;
         }
+
+        /* Estilos del Modal Recuperar Clave */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            font-size: 20px;
+            color: var(--color-text);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--color-text-light);
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: var(--color-danger);
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            font-size: 16px;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
     </style>
 </head>
 
@@ -172,7 +256,7 @@
             <h1>Inicia sesión</h1>
 
             {% if mensaje %}
-            <div class="error-msg">
+            <div class="error-msg {% if tipo_mensaje == 'success' %}success-msg{% endif %}">
                 {{ mensaje }}
             </div>
             {% endif %}
@@ -205,7 +289,7 @@
             </script>
 
             <div class="links">
-                <a href="#">Recuperar tu clave</a>
+                <a href="#" id="btn-recuperar">Recuperar tu clave</a>
                 <a href="#">Activa tu clave</a>
             </div>
         </div>
@@ -214,6 +298,64 @@
     <footer class="footer">
         <p>Ministerio Secretaría General de la Presidencia</p>
     </footer>
+
+    <!-- Modal Recuperar Clave -->
+    <div class="modal-overlay" id="modal-recuperar">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Recuperar Contraseña</h2>
+                <button class="modal-close" id="btn-cerrar-modal">&times;</button>
+            </div>
+            <p style="font-size: 14px; color: var(--color-text-light); margin-bottom: 20px; text-align: left;">
+                Ingresa tu correo electrónico registrado y te enviaremos instrucciones para restablecer tu contraseña.
+            </p>
+            <form action="{% url 'garaje:recuperar_clave' %}" method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="correo_recuperacion">Correo Institucional</label>
+                    <input type="email" id="correo_recuperacion" name="correo" placeholder="ejemplo@tocopilla.cl"
+                        required>
+                </div>
+                <button type="submit" class="btn-continue">Enviar Instrucciones</button>
+                <button type="button" class="btn-secondary" id="btn-cancelar-modal">Cancelar</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Modal Logic
+        const modal = document.getElementById('modal-recuperar');
+        const btnAbrir = document.getElementById('btn-recuperar');
+        const btnCerrar = document.getElementById('btn-cerrar-modal');
+        const btnCancelar = document.getElementById('btn-cancelar-modal');
+
+        function openModal(e) {
+            e.preventDefault();
+            modal.style.display = 'flex';
+            // Trigger reflow
+            void modal.offsetWidth;
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+            setTimeout(() => {
+                modal.style.display = 'none';
+            }, 300);
+        }
+
+        btnAbrir.addEventListener('click', openModal);
+        btnCerrar.addEventListener('click', closeModal);
+        btnCancelar.addEventListener('click', closeModal);
+
+        // Close on outside click
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+
 </body>
 
 </html>

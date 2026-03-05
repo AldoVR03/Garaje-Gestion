@@ -95,6 +95,8 @@ class Usuario_ClaveUnica(models.Model):
     nombre = models.CharField(max_length=50)
     # Reuse choices from Vehiculo for consistency
     area = models.CharField(max_length=100, choices=Vehiculo.departamento_choices, blank=True, null=True)
+    # Campo de contraseña hasheada (PBKDF2-SHA256 via Django)
+    clave_hash = models.CharField(max_length=128, blank=True, default='')
 
     def __str__(self):
         return f"{self.nombre} ({self.rut})"

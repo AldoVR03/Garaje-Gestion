@@ -1,86 +1,187 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
+from django.utils.encoding import force_bytes, force_str
+from django.core.mail import send_mail
+from django.core.cache import cache
+from django.urls import reverse
 from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
 
+# ─── Generador de Token de Recuperación ─────────────────────────────────────
+class TokenGeneratorRestablecimientoClave(PasswordResetTokenGenerator):
+    def _make_hash_value(self, user, timestamp):
+        # Asegura que si cambia la clave, el token anterior se invalida
+        return str(user.pk) + str(user.clave_hash) + str(timestamp)
+
+custom_token_generator = TokenGeneratorRestablecimientoClave()
+
+# ─── Constantes de rate limiting ────────────────────────────────────────────
+_LOGIN_MAX_INTENTOS = 5          # Máximo de intentos fallidos permitidos
+_LOGIN_BLOQUEO_SEG  = 600        # Tiempo de bloqueo: 10 minutos
+
+def _get_ip(request):
+    """Extrae la IP real del cliente, considerando proxies (Vercel)."""
+    x_forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
+    if x_forwarded:
+        return x_forwarded.split(',')[0].strip()
+    return request.META.get('REMOTE_ADDR', '0.0.0.0')
+
+
 def inicioSesion(request):
     mensaje = None
+
     if request.method == 'POST':
-        rut_ingresado = request.POST.get('rut')
-        clave_ingresada = request.POST.get('clave') # Simulating password input
-        
-        # 1. Normalize (Clean) RUT: remove dots and lowercase
-        rut_limpio = rut_ingresado.replace('.', '').replace(' ', '').lower() if rut_ingresado else ''
-        
-        # 2. Format with dots (e.g. 12.345.678-9)
+        ip = _get_ip(request)
+        cache_key_bloqueo   = f'login_bloqueado_{ip}'
+        cache_key_intentos  = f'login_intentos_{ip}'
+
+        # ── 1. Verificar si la IP está bloqueada ────────────────────────────
+        if cache.get(cache_key_bloqueo):
+            mensaje = 'Has superado el número de intentos. Intenta de nuevo en 10 minutos.'
+            return render(request, 'inicioSesion.html', {'mensaje': mensaje})
+
+        rut_ingresado  = request.POST.get('rut', '').strip()
+        clave_ingresada = request.POST.get('clave', '')
+
+        # ── 2. Normalizar RUT (sin puntos, con guión, lowercase) ────────────
+        rut_limpio = rut_ingresado.replace('.', '').replace(' ', '').lower()
         rut_formateado = ''
         if '-' in rut_limpio:
-            parte_num, dv = rut_limpio.split('-', 1)
-            # Add dots to number part
-            parte_num_con_puntos = "{:,}".format(int(parte_num)).replace(',', '.')
-            rut_formateado = f"{parte_num_con_puntos}-{dv}"
-            
-        print(f"DEBUG LOGIN: Buscando RUT en variantes: ['{rut_ingresado}', '{rut_limpio}', '{rut_formateado}']")
-        
-        # Try to find user matching ANY of the formats
-        # We filter by a list of potential formats to catch however it is stored in DB
-        lista_formatos = [rut_ingresado, rut_limpio.lower(), rut_formateado.lower()]
-        # Remove duplicates and empties
-        lista_formatos = list(set([f for f in lista_formatos if f]))
-        
+            try:
+                parte_num, dv = rut_limpio.split('-', 1)
+                parte_num_con_puntos = "{:,}".format(int(parte_num)).replace(',', '.')
+                rut_formateado = f"{parte_num_con_puntos}-{dv}"
+            except (ValueError, IndexError):
+                pass
+
+        lista_formatos = list(set(f for f in [
+            rut_ingresado,
+            rut_limpio,
+            rut_formateado,
+        ] if f))
+
+        # ── 3. Buscar usuario en BD ─────────────────────────────────────────
         usuario = Usuario_ClaveUnica.objects.filter(rut__in=lista_formatos).first()
 
-        try:
-            if usuario:
-                print(f"DEBUG LOGIN: Usuario encontrado: {usuario.nombre} ({usuario.rut}), Rol: '{usuario.rol}'")
-            
-                # SIMULATION: Validating name as the password
-                if usuario.nombre == clave_ingresada:
-                    print("DEBUG LOGIN: Clave correcta")
-                    if usuario.rol == 'Admin':
-                        return redirect('garaje:homeAdmin')
-                    elif usuario.rol == 'Guardia':
-                        print("DEBUG LOGIN: Redirigiendo a homeGuardia")
-                        request.session['usuario_id'] = usuario.id
-                        return redirect('garaje:homeGuardia')
-                    elif usuario.rol in ['Funcionario', 'Usuario']: 
-                        print("DEBUG LOGIN: Redirigiendo a homeFuncionario")
-                        # Save user id in session to track who is logged in
-                        request.session['usuario_id'] = usuario.id
-                        return redirect('garaje:homeFuncionario')
-                    elif usuario.rol == 'Funcionario-representante':
-                        print("DEBUG LOGIN: Redirigiendo a homeRepresentante")
-                        request.session['usuario_id'] = usuario.id
-                        return redirect('garaje:homeRepresentante')
-                    elif usuario.rol == 'Mantenedor':
-                        print("DEBUG LOGIN: Redirigiendo a homeMantenedor")
-                        request.session['usuario_id'] = usuario.id
-                        return redirect('garaje:homeMantenedor')
-                    elif usuario.rol == 'Admin relleno':
-                        print("DEBUG LOGIN: Redirigiendo a homeAdminRelleno")
-                        request.session['usuario_id'] = usuario.id
-                        return redirect('garaje:homeAdminRelleno')
-                    else:
-                        print(f"DEBUG LOGIN: Rol no reconocido: '{usuario.rol}'")
-                        mensaje = f"Acceso denegado: Rol '{usuario.rol}' no reconocido"
-                else:
-                    print(f"DEBUG LOGIN: Clave incorrecta. Esperaba '{usuario.nombre}'")
-                    mensaje = "Clave incorrecta" # Updated error message
-            else:
-                 print("DEBUG LOGIN: Usuario no existe en base de datos")
-                 raise Usuario_ClaveUnica.DoesNotExist
-                 
-        except Usuario_ClaveUnica.DoesNotExist:
-            print(f"DEBUG LOGIN: No se encontró usuario para RUTs: {lista_formatos}")
-            mensaje = "RUN no registrado" # Updated error message
-            mensaje = "RUN no registrado" # Updated error message
-    else:
-        form = UsuarioForm() # Keeping form instantiation just in case, though unused in new template
+        # ── 4. Validar clave con hash ──────────────────────────────────────
+        autenticado = False
+        if usuario and usuario.clave_hash:
+            autenticado = check_password(clave_ingresada, usuario.clave_hash)
 
-    return render(request, 'inicioSesion.html',{
-        'mensaje': mensaje
-    })
+        if autenticado:
+            # ── Éxito: limpiar contadores de intentos ──────────────────────
+            cache.delete(cache_key_intentos)
+            cache.delete(cache_key_bloqueo)
+
+            request.session['usuario_id'] = usuario.id
+            request.session.cycle_key()   # Previene session fixation
+
+            rol = usuario.rol
+            if rol == 'Admin':
+                return redirect('garaje:homeAdmin')
+            elif rol == 'Guardia':
+                return redirect('garaje:homeGuardia')
+            elif rol in ['Funcionario', 'Usuario']:
+                return redirect('garaje:homeFuncionario')
+            elif rol == 'Funcionario-representante':
+                return redirect('garaje:homeRepresentante')
+            elif rol == 'Mantenedor':
+                return redirect('garaje:homeMantenedor')
+            elif rol == 'Admin relleno':
+                return redirect('garaje:homeAdminRelleno')
+            else:
+                mensaje = 'Acceso denegado para este rol.'
+        else:
+            # ── Fallo: incrementar contador y bloquear si es necesario ─────
+            intentos = cache.get(cache_key_intentos, 0) + 1
+            if intentos >= _LOGIN_MAX_INTENTOS:
+                cache.set(cache_key_bloqueo, True, _LOGIN_BLOQUEO_SEG)
+                cache.delete(cache_key_intentos)
+                mensaje = 'Has superado el número de intentos. Intenta de nuevo en 10 minutos.'
+            else:
+                cache.set(cache_key_intentos, intentos, _LOGIN_BLOQUEO_SEG)
+                restantes = _LOGIN_MAX_INTENTOS - intentos
+                mensaje = f'RUT o contraseña incorrectos. Te quedan {restantes} intento(s) antes del bloqueo temporal.'
+
+    return render(request, 'inicioSesion.html', {'mensaje': mensaje})
+
+def recuperar_clave(request):
+    if request.method == 'POST':
+        correo = request.POST.get('correo', '').strip()
+        if correo:
+            usuario = Usuario_ClaveUnica.objects.filter(correo=correo).first()
+            if usuario:
+                # 1. Generar token único y seguro
+                token = custom_token_generator.make_token(usuario)
+                uid = urlsafe_base64_encode(force_bytes(usuario.pk))
+
+                # 2. Construir la URL absoluta
+                reset_url = request.build_absolute_uri(
+                    reverse('garaje:reset_clave_confirmacion', kwargs={'uidb64': uid, 'token': token})
+                )
+
+                # 3. Enviar el correo (por consola en desarrollo)
+                asunto = "Recuperación de Contraseña - Garaje Municipal"
+                mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
+                send_mail(
+                    asunto,
+                    mensaje_correo,
+                    None,  # usa el remitente predeterminado de settings
+                    [usuario.correo],
+                    fail_silently=False,
+                )
+
+            # Para propósitos de seguridad, mostramos el éxito incluso si el correo no existe
+            # para no exponer a un atacante qué correos están registrados.
+            return render(request, 'inicioSesion.html', {
+                'mensaje': f'Si el correo {correo} está registrado en nuestro sistema, en breve recibirás instrucciones para recuperar tu contraseña.',
+                'tipo_mensaje': 'success'
+            })
+    return redirect('garaje:inicio')
+
+def reset_clave_confirmacion(request, uidb64, token):
+    try:
+        # Decodificar el ID de usuario
+        uid = force_str(urlsafe_base64_decode(uidb64))
+        usuario = Usuario_ClaveUnica.objects.get(pk=uid)
+    except (TypeError, ValueError, OverflowError, Usuario_ClaveUnica.DoesNotExist):
+        usuario = None
+
+    # Validar el token y el usuario
+    if usuario is not None and custom_token_generator.check_token(usuario, token):
+        error_clave = None
+        if request.method == 'POST':
+            # Guardamos la nueva contraseña
+            clave_nueva = request.POST.get('clave_nueva', '').strip()
+            clave_confirmacion = request.POST.get('clave_confirmacion', '').strip()
+
+            if not clave_nueva:
+                error_clave = "Debes proveer una contraseña válida."
+            elif clave_nueva != clave_confirmacion:
+                error_clave = "Las contraseñas no coinciden."
+            else:
+                usuario.clave_hash = make_password(clave_nueva)
+                usuario.save()
+                return render(request, 'inicioSesion.html', {
+                    'mensaje': 'Tu contraseña ha sido restablecida exitosamente. Ahora puedes iniciar sesión.',
+                    'tipo_mensaje': 'success'
+                })
+
+        # Mostrar el panel para el ingreso de la nueva clave
+        return render(request, 'resetearClave.html', {
+            'error_clave': error_clave,
+            'uidb64': uidb64,
+            'token': token
+        })
+    else:
+        # El enlace caducó o ya fue usado
+        return render(request, 'inicioSesion.html', {
+            'mensaje': 'El enlace para restablecer la contraseña es inválido o ha expirado. Por favor solicita uno nuevo.'
+        })
 
 def homeFuncionario(request):
     usuario_id = request.session.get('usuario_id')
@@ -1248,7 +1349,7 @@ def subir_documentos(request, id):
 def admin_usuario(request):
     # This view now only handles listing
     from .models import Vehiculo_Asignado
-    usuario = Usuario_ClaveUnica.objects.exclude(rol='Admin')
+    usuario = Usuario_ClaveUnica.objects.all()  # Mostrar todos los roles, incluyendo "Admin"
     
     # Get vehicle assignments for each user
     usuarios_con_vehiculos = []
@@ -1273,16 +1374,27 @@ def admin_usuario(request):
         'form': form
     })
 
+
 def crear_usuario(request):
+    error_clave = None
     if request.method == 'POST':
-        form = UsuarioForm(request.POST) 
-        if form.is_valid():
-            form.save()
+        form = UsuarioForm(request.POST)
+        clave_nueva = request.POST.get('clave_nueva', '').strip()
+        clave_confirmacion = request.POST.get('clave_confirmacion', '').strip()
+
+        if not clave_nueva:
+            error_clave = 'Debes ingresar una contraseña para el nuevo usuario.'
+        elif clave_nueva != clave_confirmacion:
+            error_clave = 'Las contraseñas no coinciden.'
+        elif form.is_valid() and not error_clave:
+            usuario = form.save(commit=False)
+            usuario.clave_hash = make_password(clave_nueva)
+            usuario.save()
             return redirect('garaje:admin_usuario')
     else:
         form = UsuarioForm()
 
-    return render(request, 'crearUsuario.html', {'form': form})
+    return render(request, 'crearUsuario.html', {'form': form, 'error_clave': error_clave})
 
 
 def editar_usuario(request, id):
@@ -1293,6 +1405,7 @@ def editar_usuario(request, id):
     vehiculos_disponibles = Vehiculo.objects.filter(estado='DISPONIBLE')  # Only available vehicles
     vehiculos_asignados = Vehiculo_Asignado.objects.filter(usuario=usuarios)
     vehiculos_asignados_ids = list(vehiculos_asignados.values_list('vehiculo_id', flat=True))
+    error_clave = None
     
     if request.method == 'POST':
         # Check if it's a vehicle assignment request
@@ -1317,7 +1430,12 @@ def editar_usuario(request, id):
         else:
             form = UsuarioForm(request.POST, instance=usuarios)
             if form.is_valid():
-                form.save()
+                usuario_obj = form.save(commit=False)
+                # Si se ingresa una nueva clave, la hasheamos; si no, conservamos la actual
+                clave_nueva = request.POST.get('clave_nueva', '').strip()
+                if clave_nueva:
+                    usuario_obj.clave_hash = make_password(clave_nueva)
+                usuario_obj.save()
                 return redirect('garaje:admin_usuario')
     else:
         form = UsuarioForm(instance=usuarios)
@@ -1327,7 +1445,8 @@ def editar_usuario(request, id):
         'usuarios': usuarios,
         'vehiculos_disponibles': vehiculos_disponibles,
         'vehiculos_asignados_ids': vehiculos_asignados_ids,
-        'vehiculos_asignados': vehiculos_asignados
+        'vehiculos_asignados': vehiculos_asignados,
+        'error_clave': error_clave,
     })
 
 def eliminar_usuario(request, id):

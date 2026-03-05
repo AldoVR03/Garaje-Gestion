@@ -43,8 +43,35 @@
                 {% csrf_token %}
                 {{ form.as_p }}
 
+                <!-- Campo de contraseña -->
+                <p>
+                    <label for="id_clave_nueva"><strong>Contraseña</strong> <span style="color:red">*</span></label>
+                    <input type="password" id="id_clave_nueva" name="clave_nueva"
+                        placeholder="Ingresa la contraseña del usuario" autocomplete="new-password" required>
+                </p>
+
+                <!-- Confirmar contraseña -->
+                <p>
+                    <label for="id_clave_confirmacion"><strong>Repetir Contraseña</strong> <span
+                            style="color:red">*</span></label>
+                    <input type="password" id="id_clave_confirmacion" name="clave_confirmacion"
+                        placeholder="Vuelve a ingresar la contraseña" autocomplete="new-password" required>
+                </p>
+
+                <div id="password-error"
+                    style="display:none; background:#f8d7da; color:#721c24; padding:10px; border-radius:6px; margin-bottom:10px; font-size:14px;">
+                    Las contraseñas no coinciden.
+                </div>
+
+                {% if error_clave %}
+                <div
+                    style="background:#f8d7da; color:#721c24; padding:10px; border-radius:6px; margin-bottom:10px; font-size:14px;">
+                    {{ error_clave }}
+                </div>
+                {% endif %}
+
                 <div style="margin-top: 25px;">
-                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                    <button type="submit" class="btn btn-primary" style="width: 100%;" id="btn-submit" disabled>
                         <i class="fas fa-save me-2"></i> Crear Usuario
                     </button>
                 </div>
@@ -52,6 +79,34 @@
         </div>
     </div>
 </div>
+
+<script>
+    // Validar contraseñas
+    document.addEventListener('DOMContentLoaded', function () {
+        const inputClave = document.getElementById('id_clave_nueva');
+        const inputConf = document.getElementById('id_clave_confirmacion');
+        const errorDiv = document.getElementById('password-error');
+        const btnSubmit = document.getElementById('btn-submit');
+
+        function validarPasswords() {
+            if (inputClave.value && inputConf.value) {
+                if (inputClave.value !== inputConf.value) {
+                    errorDiv.style.display = 'block';
+                    btnSubmit.disabled = true;
+                } else {
+                    errorDiv.style.display = 'none';
+                    btnSubmit.disabled = false;
+                }
+            } else {
+                errorDiv.style.display = 'none';
+                btnSubmit.disabled = true;
+            }
+        }
+
+        inputClave.addEventListener('input', validarPasswords);
+        inputConf.addEventListener('input', validarPasswords);
+    });
+</script>
 
 <script>
     // RUT auto-formatting (same as before)
