@@ -4,4 +4,3 @@ dj-database-url>=2.1.0
 whitenoise>=6.6.0
 gunicorn>=21.2.0
 fpdf2>=2.8.6
-resend>=2.23.0

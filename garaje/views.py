@@ -2,27 +2,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.contrib.auth.hashers import check_password, make_password
-from django.contrib.auth.tokens import PasswordResetTokenGenerator
-from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
-from django.utils.encoding import force_bytes, force_str
-from django.core.mail import send_mail
 from django.core.cache import cache
 from django.urls import reverse
 import os
 from .models import Usuario_ClaveUnica, Vehiculo, Documento, Solicitud, Registro, ChecklistSolicitud, AlertaMantencion
 from .forms import UsuarioForm, VehiculoForm, DocumentoForm
-import resend
-import logging
-logger = logging.getLogger(__name__)
-resend.api_key = os.environ.get('RESEND_API_KEY')
-
-# ─── Generador de Token de Recuperación ─────────────────────────────────────
-class TokenGeneratorRestablecimientoClave(PasswordResetTokenGenerator):
-    def _make_hash_value(self, user, timestamp):
-        # Asegura que si cambia la clave, el token anterior se invalida
-        return str(user.pk) + str(user.clave_hash) + str(timestamp)
-
-custom_token_generator = TokenGeneratorRestablecimientoClave()
 
 # ─── Constantes de rate limiting ────────────────────────────────────────────
 _LOGIN_MAX_INTENTOS = 5          # Máximo de intentos fallidos permitidos
@@ -116,79 +100,70 @@ def inicioSesion(request):
 
 def recuperar_clave(request):
     if request.method == 'POST':
-        correo = request.POST.get('correo', '').strip()
-        if correo:
-            usuario = Usuario_ClaveUnica.objects.filter(correo=correo).first()
-            if usuario:
-                # 1. Generar token único y seguro
-                token = custom_token_generator.make_token(usuario)
-                uid = urlsafe_base64_encode(force_bytes(usuario.pk))
-
-                # 2. Construir la URL absoluta
-                reset_url = request.build_absolute_uri(
-                    reverse('garaje:reset_clave_confirmacion', kwargs={'uidb64': uid, 'token': token})
-                )
-
-                # 3. Enviar el correo electrónico
-                asunto = "Recuperación de Contraseña - Garaje Municipal"
-                mensaje_correo = f"Hola {usuario.nombre},\n\nPara restablecer tu contraseña, haz clic en el siguiente enlace:\n\n{reset_url}\n\nSi no solicitaste esto, ignora este correo."
+        rut_ingresado = request.POST.get('rut', '').strip()
+        nombre_ingresado = request.POST.get('nombre', '').strip()
+        
+        if rut_ingresado and nombre_ingresado:
+            rut_limpio = rut_ingresado.replace('.', '').replace(' ', '').lower()
+            rut_formateado = ''
+            if '-' in rut_limpio:
                 try:
-                    result = resend.Emails.send({
-                        "from": "onboarding@resend.dev",
-                        "to": usuario.correo,
-                        "subject": asunto,
-                        "text": mensaje_correo
-                    })
-                    logger.error(f"Resend resultado: {result}")
-                except Exception as e:
-                    logger.error(f"Resend error: {e}")
+                    parte_num, dv = rut_limpio.split('-', 1)
+                    parte_num_con_puntos = "{:,}".format(int(parte_num)).replace(',', '.')
+                    rut_formateado = f"{parte_num_con_puntos}-{dv}"
+                except (ValueError, IndexError):
+                    pass
 
-            # Mostramos éxito incluso si el correo no existe para evitar enumeración de usuarios
+            lista_formatos = list(set(f for f in [
+                rut_ingresado,
+                rut_limpio,
+                rut_formateado,
+            ] if f))
+
+            usuario = Usuario_ClaveUnica.objects.filter(rut__in=lista_formatos, nombre__iexact=nombre_ingresado).first()
+
+            if usuario:
+                request.session['reset_usuario_id'] = usuario.id
+                return redirect('garaje:reset_clave_confirmacion')
+
             return render(request, 'inicioSesion.html', {
-                'mensaje': f'Si el correo {correo} está registrado en nuestro sistema, en breve recibirás instrucciones para recuperar tu contraseña.',
-                'tipo_mensaje': 'success'
+                'mensaje': 'Los datos ingresados no coinciden con nuestros registros. Verifica tu RUT y Nombre Completo.'
             })
+            
     return redirect('garaje:inicio')
 
-def reset_clave_confirmacion(request, uidb64, token):
-    try:
-        # Decodificar el ID de usuario
-        uid = force_str(urlsafe_base64_decode(uidb64))
-        usuario = Usuario_ClaveUnica.objects.get(pk=uid)
-    except (TypeError, ValueError, OverflowError, Usuario_ClaveUnica.DoesNotExist):
-        usuario = None
+def reset_clave_confirmacion(request):
+    usuario_id = request.session.get('reset_usuario_id')
+    if not usuario_id:
+        return redirect('garaje:inicio')
+        
+    usuario = get_object_or_404(Usuario_ClaveUnica, id=usuario_id)
+    error_clave = None
+    
+    if request.method == 'POST':
+        clave_nueva = request.POST.get('clave_nueva', '').strip()
+        clave_confirmacion = request.POST.get('clave_confirmacion', '').strip()
 
-    # Validar el token y el usuario
-    if usuario is not None and custom_token_generator.check_token(usuario, token):
-        error_clave = None
-        if request.method == 'POST':
-            # Guardamos la nueva contraseña
-            clave_nueva = request.POST.get('clave_nueva', '').strip()
-            clave_confirmacion = request.POST.get('clave_confirmacion', '').strip()
+        if not clave_nueva:
+            error_clave = "Debes proveer una contraseña válida."
+        elif clave_nueva != clave_confirmacion:
+            error_clave = "Las contraseñas no coinciden."
+        else:
+            usuario.clave_hash = make_password(clave_nueva)
+            usuario.save()
+            
+            # Limpiar la variable de sesión por seguridad
+            if 'reset_usuario_id' in request.session:
+                del request.session['reset_usuario_id']
+                
+            return render(request, 'inicioSesion.html', {
+                'mensaje': 'Tu contraseña ha sido restablecida exitosamente. Ahora puedes iniciar sesión.',
+                'tipo_mensaje': 'success'
+            })
 
-            if not clave_nueva:
-                error_clave = "Debes proveer una contraseña válida."
-            elif clave_nueva != clave_confirmacion:
-                error_clave = "Las contraseñas no coinciden."
-            else:
-                usuario.clave_hash = make_password(clave_nueva)
-                usuario.save()
-                return render(request, 'inicioSesion.html', {
-                    'mensaje': 'Tu contraseña ha sido restablecida exitosamente. Ahora puedes iniciar sesión.',
-                    'tipo_mensaje': 'success'
-                })
-
-        # Mostrar el panel para el ingreso de la nueva clave
-        return render(request, 'resetearClave.html', {
-            'error_clave': error_clave,
-            'uidb64': uidb64,
-            'token': token
-        })
-    else:
-        # El enlace caducó o ya fue usado
-        return render(request, 'inicioSesion.html', {
-            'mensaje': 'El enlace para restablecer la contraseña es inválido o ha expirado. Por favor solicita uno nuevo.'
-        })
+    return render(request, 'resetearClave.html', {
+        'error_clave': error_clave
+    })
 
 def homeFuncionario(request):
     usuario_id = request.session.get('usuario_id')
